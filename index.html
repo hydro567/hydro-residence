@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydro Residence — Katını Seç</title>
+<meta name="description" content="Hydro Residence, Yalıkavak. Kuleden katını seç, dairenin içine gir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="brand" href="#" lang="en">Hydro <span>Residence</span></a>
+  <span class="loc">Yalıkavak · Bodrum</span>
+</header>
+
+<main class="viewport" id="viewport">
+  <div class="scene" id="scene">
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <img id="photo" alt="Hydro Residence kulesi, gün batımında deniz kenarında" hidden>
+    <div class="glow" id="glowSel"></div>
+    <div class="glow" id="glowHover"></div>
+    <div class="tag" id="tag"><i></i><span id="tagNum"></span></div>
+  </div>
+</main>
+
+<aside class="panel" id="panel">
+  <h1>Katını<br>seç</h1>
+  <p class="lead">Kulede bir kata gel, odaları yansın. Tıkla ya da kaydırıcıyla bir kata in, sonra içeri gir: camın içinden geçip daireye girersin.</p>
+
+  <div class="level">
+    <span class="lbl">Kat</span>
+    <span class="num" id="num">16</span>
+  </div>
+  <h2 id="type">İki yatak odalı</h2>
+  <p class="desc" id="desc"></p>
+
+  <div class="slider" id="slider" role="slider" tabindex="0" aria-label="Kat seç">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="knob" id="knob"></div>
+    <div class="ends"><span id="minL"></span><span id="maxL"></span></div>
+  </div>
+
+  <button class="enter" id="enter" type="button">İçeri gir</button>
+</aside>
+
+<p class="scroll-cue" id="scrollCue" aria-hidden="true"><i></i>Kaydır</p>
+
+<div class="flash" id="flash"></div>
+
+<section class="inside" id="inside" aria-hidden="true" aria-label="Daire turu">
+  <div class="rooms" id="rooms">
+    <div class="room" id="roomA"><div class="room-img"></div><p class="ph"></p></div>
+    <div class="room" id="roomB"><div class="room-img"></div><p class="ph"></p></div>
+  </div>
+  <div class="shade"></div>
+  <div class="hotspots" id="hotspots"></div>
+  <p class="drag-hint" id="dragHint">Kaydır: odalarda yürü · Sürükle: etrafına bak</p>
+
+  <div class="in-top">
+    <div>
+      <p class="eyebrow" id="inEyebrow"></p>
+      <p class="in-specs" id="inSpecs"></p>
+    </div>
+    <div class="in-actions">
+      <button class="ghost" id="planBtn" type="button">Daire planı</button>
+      <button class="ghost" id="back" type="button">← Kuleye dön</button>
+    </div>
+  </div>
+
+  <div class="in-bottom">
+    <h2 class="room-name" id="roomName"></h2>
+    <nav class="tour-nav" aria-label="Odalar">
+      <button class="arrow" id="prevRoom" type="button" aria-label="Önceki oda">‹</button>
+      <div class="dots" id="dots"></div>
+      <button class="arrow" id="nextRoom" type="button" aria-label="Sonraki oda">›</button>
+    </nav>
+    <div class="in-cta">
+      <span id="inPrice"></span>
+      <a class="cta" href="#" id="cta">Randevu al</a>
+    </div>
+  </div>
+</section>
+
+<!-- daire planı -->
+<section class="plan" id="plan" aria-hidden="true" aria-label="Daire planı">
+  <div class="plan-card" role="dialog" aria-modal="true" aria-labelledby="planTitle">
+    <div class="plan-head">
+      <div>
+        <p class="eyebrow" id="planEyebrow"></p>
+        <h2 class="plan-title" id="planTitle">Daire planı</h2>
+      </div>
+      <button class="ghost" id="planClose" type="button">Kapat</button>
+    </div>
+    <div class="plan-body" id="planBody"></div>
+    <div class="plan-legend">
+      <span><i class="sea"></i>Deniz cephesi</span>
+      <span id="planMeta"></span>
+      <span class="note">Şematik plan, ölçekli değildir.</span>
+    </div>
+  </div>
+</section>
+
+<!-- yapay zekâ geçiş videoları (video/ klasöründe varsa oynar) -->
+<div class="clips" id="clips" aria-hidden="true">
+  <video id="clipA" muted playsinline preload="auto"></video>
+  <video id="clipB" muted playsinline preload="auto"></video>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
