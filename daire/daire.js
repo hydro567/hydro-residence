@@ -1435,5 +1435,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 setMode('bird');
+try { ABOVE.visible = true; renderer.compile(scene, camera); ABOVE.visible = false; } catch (_) {}   // gölgeler ilk yürüyüşte takılmasın
 requestAnimationFrame(t => { last = t; frame(t); setTimeout(() => $('#load').classList.add('gone'), 250); });
 window.__daire = { player, PLAN, COL, setMode, goWalk, enterHome, bird, birdIntro, camera, renderer, scene, flyTo, freeSpot, ROOMS, get mode() { return mode; } };
