@@ -1011,7 +1011,17 @@
     return (await allExist(CLIP.enter)) ? CLIP.enter : null;
   }
 
-  async function enter() {
+  // İçeri gir: seçilen katın dairesi 3D olarak açılır (daire.html), camdan geçiş efektiyle
+  let leaving = false;
+  function enter() {
+    if (zoom.t !== 0 || busy || leaving) return;
+    leaving = true; hover = 0;
+    const u = unit(sel), url = `daire.html?tip=${encodeURIComponent(u.rooms)}&kat=${sel}`;
+    to(zoom, .82, 1, reduce ? .2 : .85);
+    setTimeout(() => { location.href = url; }, reduce ? 50 : 720);
+  }
+  addEventListener('pageshow', e => { if (e.persisted || leaving) { leaving = false; zoom.x = zoom.t = 0; zoom.v = 0; kick(); } });
+  async function enterTour() {
     if (zoom.t === 1 || busy) return;
     hover = 0; vp.style.cursor = '';
     await fillInside();
@@ -1047,6 +1057,7 @@
   // ilk giriş videosunu sayfa açılırken yükle ki tıklayınca beklemesin
   allExist(CLIP.enter).then(ok => { if (ok) load(vids[0], CLIP.enter[0]); });
   $('#enter').addEventListener('click', enter);
+  $('#tour').addEventListener('click', enterTour);
   $('#back').addEventListener('click', exit);
   // randevu: seçili dairenin bilgisiyle hazır e-posta (adresi buradan değiştir)
   const CONTACT = 'satis@hydroresidence.com';
@@ -1365,7 +1376,8 @@
     }
     glow.fill(0);
     lastType = '';
-    const f = clamp(sel, MIN, MAX); sel = 0; select(f);
+    const qk = parseInt(new URLSearchParams(location.search).get('kat'), 10);
+    const f = clamp(qk || sel, MIN, MAX); sel = 0; select(f);
     glow[f] = .85;
     layout();
   });
