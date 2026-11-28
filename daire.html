@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Hydro Residence — Daireni gez</title>
+<meta name="description" content="Hydro Residence, Yalıkavak. Daireyi kuş bakışı gör, içine gir, balkona çık.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#f2c86e;--ink:#f8f2f6;--glass:rgba(30,22,44,.42);--line:rgba(255,255,255,.18);--ease:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#140f1e;color:var(--ink);font:300 15px/1.5 'Jost',system-ui,sans-serif;-webkit-font-smoothing:antialiased;touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.ui{position:fixed;z-index:5}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border:1px solid var(--line);border-radius:6px}
+#top{left:18px;top:16px;right:18px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none}
+#top>*{pointer-events:auto}
+.back{display:inline-flex;align-items:center;gap:8px;padding:11px 16px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;text-decoration:none;color:var(--ink)}
+.title{padding:12px 16px;text-align:right}
+.title .eye{font-size:11px;letter-spacing:.24em;text-transform:uppercase;opacity:.8}
+.title h1{font:400 italic clamp(22px,3vw,32px)/1.1 'Cormorant Garamond',serif;margin-top:4px}
+.title .specs{font-size:13px;opacity:.85;margin-top:4px}
+.title .price{color:var(--gold);font-size:14px;margin-top:2px}
+#bottom{left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:12px;width:min(760px,calc(100% - 24px))}
+.room{font:400 italic clamp(28px,4.4vw,48px)/1 'Cormorant Garamond',serif;text-shadow:0 2px 18px rgba(0,0,0,.45);min-height:1em;transition:opacity .4s}
+.bar{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px}
+.btn{padding:12px 18px;border-radius:3px;border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.06);font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;transition:background .2s,transform .16s var(--ease);min-height:44px}
+.btn:active{transform:scale(.97)}
+@media (hover:hover){.btn:hover{background:rgba(255,255,255,.14)}}
+.btn.gold{background:rgba(238,222,162,.92);color:#3a2e4a;border-color:transparent}
+.btn.on{background:#fff;color:#2a2238;border-color:#fff}
+.chips{display:none;flex-wrap:wrap;justify-content:center;gap:6px;max-width:100%;max-height:40vh;overflow:auto}
+body.rooms .chips{display:flex}
+body.rooms #roomsBtn{background:rgba(255,255,255,.18)}
+.chip{padding:9px 13px;border-radius:20px;border:1px solid rgba(255,255,255,.25);background:rgba(20,14,30,.45);font-size:12px;letter-spacing:.04em;min-height:38px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.chip.on{background:var(--gold);color:#2e2338;border-color:transparent}
+#hint{left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 22px;text-align:center;font-size:13px;line-height:2;pointer-events:none;transition:opacity .5s;max-width:min(420px,90vw)}
+#hint b{font-weight:500;color:var(--gold)}
+#hint.gone{opacity:0}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none;display:none}
+body.walk.locked #cross{display:block}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:3}
+.lab{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:12px;letter-spacing:.06em;text-shadow:0 1px 8px rgba(0,0,0,.8);transition:opacity .3s}
+.lab b{display:block;font:400 italic 18px/1.1 'Cormorant Garamond',serif;letter-spacing:0}
+.lab span{opacity:.75;font-size:11px}
+body:not(.bird) #labels{opacity:0}
+#joy{left:22px;bottom:22px;width:120px;height:120px;border-radius:50%;display:none;touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 4px 18px rgba(0,0,0,.35)}
+body.walk.touch #joy{display:block}
+#load{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#140f1e;transition:opacity .8s}
+#load.gone{opacity:0;pointer-events:none}
+#load p{font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.8}
+#load b{display:block;font:400 italic 30px/1.2 'Cormorant Garamond',serif;letter-spacing:0;text-transform:none;margin-bottom:10px;text-align:center}
+#err{display:none;position:fixed;inset:0;z-index:30;place-items:center;text-align:center;padding:24px;background:#140f1e}
+.walkonly{display:none}
+body.walk .walkonly{display:inline-flex}
+body.walk .birdonly{display:none}
+#levels{display:none}
+body.bird.duplex #levels{display:flex}
+@media (max-width:640px){
+  #top{left:10px;right:10px;top:10px}
+  .title{padding:9px 12px}.title .specs{font-size:11px}
+  .back{padding:10px 12px;font-size:10px}
+  #bottom{bottom:12px}
+  body.walk.touch #bottom{left:auto;right:10px;transform:none;width:auto;max-width:calc(100% - 170px);align-items:flex-end}
+  body.walk.touch .room{font-size:24px}
+  .btn{padding:11px 13px;font-size:10px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body class="bird">
+<canvas id="c" tabindex="0"></canvas>
+<div id="labels"></div>
+<div id="cross" class="ui"></div>
+
+<div id="top" class="ui">
+  <a class="back glass" href="index.html" id="back">&larr; Kuleye dön</a>
+  <div class="title glass">
+    <p class="eye" id="eye">Kat 16 · Daire 16C</p>
+    <h1 id="tname">Üç yatak odalı</h1>
+    <p class="specs" id="specs"></p>
+    <p class="price" id="price"></p>
+  </div>
+</div>
+
+<div id="hint" class="ui glass"></div>
+
+<div id="bottom" class="ui">
+  <p class="room" id="room"></p>
+  <div class="chips" id="chips"></div>
+  <div class="bar glass">
+    <div id="levels" style="gap:8px">
+      <button class="btn" data-lv="0" type="button">Alt kat</button>
+      <button class="btn on" data-lv="1" type="button">Üst kat</button>
+    </div>
+    <button class="btn" id="roomsBtn" type="button">Odalar</button>
+    <button class="btn gold birdonly" id="go" type="button">İçeri gir</button>
+    <button class="btn walkonly" id="balcony" type="button">Balkona çık</button>
+    <button class="btn walkonly" id="birdBtn" type="button">Kuş bakışı</button>
+  </div>
+</div>
+
+<div id="joy" class="ui glass"><i></i></div>
+
+<div id="load"><p><b>Daire hazırlanıyor</b>Mobilyalar yerleşiyor</p></div>
+<div id="err"><p>Bu tarayıcı 3D görüntülemeyi (WebGL) desteklemiyor.<br><a href="index.html" style="color:#f2c86e">Kuleye dön</a></p></div>
+
+<script type="module" src="daire/daire.js"></script>
+</body>
+</html>

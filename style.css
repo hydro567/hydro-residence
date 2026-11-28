@@ -140,6 +140,12 @@ html, body {
 }
 @media (hover: hover) and (pointer: fine) { .enter:hover { background: #f5e6ad; } }
 .enter:active { transform: scale(.97); }
+.tour {
+  display: block; margin-top: 12px; padding: 6px 0; background: none; border: 0; color: inherit; cursor: pointer;
+  font: 400 11px/1 'Jost', sans-serif; letter-spacing: .18em; text-transform: uppercase; opacity: .75;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+@media (hover: hover) and (pointer: fine) { .tour:hover { opacity: 1; } }
 
 /* ---------- kaydırma işareti (kule ekranı) ---------- */
 .scroll-cue {
