@@ -1685,9 +1685,9 @@ function resize() {
 addEventListener('resize', resize); resize();
 if (innerWidth < innerHeight) bird.rad *= 1.75;
 const v3 = new THREE.Vector3();
-function step(dt) {
+function step(dt, raw = dt) {
   if (trans) {
-    trans.t = Math.min(1, trans.t + dt / trans.dur);
+    trans.t = Math.min(1, trans.t + Math.min(.25, raw) / trans.dur);
     const k = ease(Math.max(0, trans.t));
     if (trans.path) trans.path(Math.max(0, k), camera.position);
     else camera.position.lerpVectors(trans.a.pos, trans.b.pos, k);
@@ -1723,8 +1723,8 @@ function step(dt) {
   walkPose(poseA); camera.position.copy(poseA.pos); camera.quaternion.copy(poseA.q);
 }
 function frame(now) {
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
-  step(dt);
+  const raw = (now - last) / 1000, dt = Math.min(.05, raw); last = now;
+  step(dt, raw);
   seaMat.uniforms.time.value = now / 1000; seaMat.uniforms.camPos.value.copy(camera.position);
   sky.position.copy(camera.position);
   // gölge kamerası daireyi kapsasın
