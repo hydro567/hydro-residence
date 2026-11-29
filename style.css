@@ -167,7 +167,7 @@ html, body {
 
 /* ---------- daire içi: oda turu ---------- */
 .inside { touch-action: none; position: fixed; inset: 0; z-index: 7; opacity: 0; pointer-events: none; background: #1a1424; overflow: hidden; }
-.inside.on { pointer-events: auto; }
+.inside.on { pointer-events: none; }
 
 .rooms { position: absolute; inset: -16px; transition: translate .8s var(--ease-out); }
 .room { position: absolute; inset: 0; opacity: 0; transform-origin: 50% 50%; will-change: transform, opacity; }
