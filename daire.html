@@ -42,6 +42,7 @@ body.rooms #roomsBtn{background:rgba(255,255,255,.18)}
 #hint.gone{opacity:0}
 #cross{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.7);box-shadow:0 0 6px rgba(0,0,0,.6);pointer-events:none;display:none}
 body.walk.locked #cross{display:block}
+#hint:empty{display:none}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3}
 .lab{position:absolute;left:0;top:0;transform:translate(-50%,-50%);text-align:center;white-space:nowrap;font-size:12px;letter-spacing:.06em;text-shadow:0 1px 8px rgba(0,0,0,.8);transition:opacity .3s}
 .lab b{display:block;font:400 italic 18px/1.1 'Cormorant Garamond',serif;letter-spacing:0}
@@ -57,7 +58,7 @@ body.walk.touch #joy{display:block}
 #err{display:none;position:fixed;inset:0;z-index:30;place-items:center;text-align:center;padding:24px;background:#140f1e}
 .walkonly{display:none}
 body.walk .walkonly{display:inline-flex}
-body.walk .birdonly{display:none}
+body.walk .birdonly,body.entry .birdonly,body.entry #chips{display:none}
 #levels{display:none}
 body.bird.duplex #levels{display:flex}
 @media (max-width:640px){
