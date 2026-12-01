@@ -87,12 +87,17 @@ T.marble = tex(1024, (x, s) => {
   for (let i = 0; i < 1400; i++) { x.fillStyle = `rgba(200,196,190,${R() * .12})`; x.fillRect(R() * s, R() * s, 3 + R() * 20, 2 + R() * 12); }
   x.shadowColor = 'rgba(90,86,82,.6)';
   for (let v = 0; v < 14; v++) {
-    let px = R() * s, py = R() * s, a = R() * 7; x.lineWidth = .4 + R() * 2.6; x.strokeStyle = `rgba(110,104,98,${.18 + R() * .35})`; x.shadowBlur = 3 + R() * 6;
+    let px = R() * s, py = R() * s, a = R() * 7; x.lineWidth = .3 + R() * 1.4; x.strokeStyle = `rgba(150,142,134,${.07 + R() * .14})`; x.shadowBlur = 6 + R() * 10;
     x.beginPath(); x.moveTo(px, py);
-    for (let k = 0; k < 90; k++) { a += (R() - .5) * .6; px += Math.cos(a) * 14; py += Math.sin(a) * 14; x.lineTo(px, py); }
+    for (let k = 0; k < 90; k++) { a += (R() - .5) * .25; px += Math.cos(a) * 14; py += Math.sin(a) * 14; x.lineTo(px, py); }
     x.stroke();
   }
   x.shadowBlur = 0;
+});
+T.mirror = tex(256, (x, s) => {
+  const g = x.createLinearGradient(0, 0, 0, s); g.addColorStop(0, '#f4efe9'); g.addColorStop(.55, '#e6ddd3'); g.addColorStop(1, '#cdbfb1'); x.fillStyle = g; x.fillRect(0, 0, s, s);
+  x.fillStyle = 'rgba(120,80,55,.35)'; x.filter = 'blur(6px)'; x.fillRect(s * .62, s * .18, s * .2, s * .82); x.fillStyle = 'rgba(255,255,255,.5)'; x.fillRect(s * .1, s * .05, s * .25, s * .5); x.filter = 'none';
+  const h = x.createLinearGradient(0, 0, s, s); h.addColorStop(0, 'rgba(255,255,255,.35)'); h.addColorStop(.5, 'rgba(255,255,255,0)'); x.fillStyle = h; x.fillRect(0, 0, s, s);
 });
 T.fabric = tex(256, (x, s) => { x.fillStyle = '#808080'; x.fillRect(0, 0, s, s); for (let i = 0; i < 9000; i++) { const g = 110 + R() * 40 | 0; x.fillStyle = `rgba(${g},${g},${g},.25)`; x.fillRect(R() * s, R() * s, 1.4, 1.4); } for (let i = 0; i < s; i += 3) { x.fillStyle = 'rgba(0,0,0,.05)'; x.fillRect(0, i, s, 1); x.fillRect(i, 0, 1, s); } }, false);
 T.deck = tex(512, (x, s) => { const n = 6, w = s / n; for (let i = 0; i < n; i++) { const v = (R() - .5) * 20; x.fillStyle = `rgb(${120 + v},${88 + v},${62 + v})`; x.fillRect(i * w, 0, w, s); grain(x, s, i * w, 0, w, s, '#4a3020', '#a77d58', 30); x.fillStyle = '#2a1d14'; x.fillRect(i * w, 0, 3, s); } });
@@ -147,8 +152,9 @@ const M = {
   tv: std({ color: 0x050507, roughness: .12, metalness: .2 }),
   ceramic: std({ color: 0xf6f4f0, roughness: .12 }),
   glass: std({ color: 0xbcd6de, roughness: .04, metalness: .1, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide }),
-  glassRail: std({ color: 0xcfe5ea, roughness: .04, metalness: .1, transparent: true, opacity: .2, depthWrite: false, side: THREE.DoubleSide }),
-  mirror: std({ color: 0xe8ecef, metalness: 1, roughness: .02 }),
+  glassRail: std({ color: 0xbfd9de, roughness: .04, metalness: .1, transparent: true, opacity: .34, depthWrite: false, side: THREE.DoubleSide }),
+  mirror: std({ map: T.mirror, roughness: .08, metalness: 0, envMapIntensity: .15 }),
+  glassShower: std({ color: 0xd6e6ea, roughness: .05, metalness: .1, transparent: true, opacity: .3, depthWrite: false, side: THREE.DoubleSide }),
   bulb: new THREE.MeshBasicMaterial({ color: 0xfff0d2 }),
   glow: new THREE.MeshBasicMaterial({ color: 0xffd9a0 }),
   shade: std({ color: 0xf3e6cc, emissive: 0xffc77a, emissiveIntensity: .55, roughness: .9, side: THREE.DoubleSide }),
@@ -158,6 +164,7 @@ const M = {
   concrete: std({ color: 0x8e8a86, roughness: .95 }),
   slab: std({ color: 0xd9d2c8, roughness: .9 }),
   deck: std({ map: rep(T.deck, 2, 2), roughness: .8 }),
+  basin: std({ color: 0xdedbd6, roughness: .25 }),
   water: std({ color: 0x3aa7c2, roughness: .05, metalness: .2, transparent: true, opacity: .86 }),
   poolTile: std({ color: 0x7fc6d6, roughness: .4 }),
   skirt: std({ color: 0xf6f2ec, roughness: .6 }),
@@ -901,7 +908,7 @@ function vanity(w) {
     for (let i = 0; i < n; i++) {
       const x = n === 1 ? 0 : (i - .5) * w * .5;
       cyl(g, .2, .14, .13, M.ceramic, x, .935, -.02, 32);
-      cyl(g, .17, .12, .02, M.water, x, .99, -.02, 24);
+      cyl(g, .175, .12, .02, M.basin, x, .995, -.02, 32); cyl(g, .025, .025, .004, M.steel, x, 1.006, -.02, 12);
       cyl(g, .01, .01, .28, M.brass, x, 1.01, .2, 8); B(g, .02, .02, .14, M.brass, x, 1.15, .14, .004);
       const mw = Math.min(.8, w / n - .15);
       add(g, new THREE.CylinderGeometry(mw / 2, mw / 2, .02, 48), M.mirror, x, 1.62, .235).rotation.x = Math.PI / 2;
@@ -923,19 +930,27 @@ function bathtub() {
 function shower(w, d) {
   return piece(w, d, g => {
     B(g, w, .04, d, M.trav, 0, .02, 0, .005);
-    B(g, w, 2.0, .012, M.glass, 0, 1.04, -d / 2 + .01, 0, false);
-    B(g, .012, 2.0, d * .6, M.glass, -w / 2 + .01, 1.04, -d * .2, 0, false);
-    B(g, w, .02, .02, M.brass, 0, 2.05, -d / 2 + .01, .004);
-    cyl(g, .012, .012, 2.0, M.brass, w / 2 - .12, 1.1, d / 2 - .05, 8);
-    cyl(g, .14, .14, .02, M.brass, w / 2 - .3, 2.12, d / 2 - .25, 24);
-    B(g, .2, .02, .02, M.brass, w / 2 - .2, 2.12, d / 2 - .2, .004);
+    B(g, w * .62, 2.0, .01, M.glassShower, w * .19, 1.04, -d / 2 + .02, 0, false);
+    for (const x of [-w * .12, w / 2 - .01]) B(g, .02, 2.0, .03, M.brass, x, 1.04, -d / 2 + .02, .004);
+    B(g, w * .62, .025, .03, M.brass, w * .19, 2.05, -d / 2 + .02, .004);
+    B(g, w * .62, .02, .03, M.brass, w * .19, .05, -d / 2 + .02, .004);
+    B(g, .015, .015, d * .5, M.brass, w * .19, 2.05, -d / 4 + .02, .004);
+    // duvara monte tepe duşu ve el duşu
+    B(g, .02, .02, .35, M.brass, 0, 2.15, d / 2 - .19, .004);
+    cyl(g, .13, .13, .015, M.brass, 0, 2.14, d / 2 - .36, 28);
+    B(g, .1, .16, .03, M.brass, w / 2 - .25, 1.1, d / 2 - .03, .01);
+    cyl(g, .01, .01, .6, M.brass, w / 2 - .1, 1.25, d / 2 - .02, 8);
+    B(g, .35, .7, .01, M.trav, 0, 1.1, d / 2 - .006, 0);
+    B(g, .1, .006, .1, M.steel, 0, .045, 0, .002);
   }, 'duş');
 }
 function toilet() {
   return piece(.4, .56, g => {
     B(g, .38, .3, .52, M.ceramic, 0, .42, -.02, .14);
     B(g, .36, .04, .48, M.ceramic, 0, .59, -.03, .1);
-    B(g, .24, .16, .01, M.steel, 0, 1.05, .27, .01);
+    B(g, .36, .42, .17, M.ceramic, 0, .8, .19, .05);
+    B(g, .37, .03, .18, M.ceramic, 0, 1.025, .19, .012);
+    cyl(g, .025, .025, .012, M.brass, 0, 1.045, .19, 14);
   }, 'klozet');
 }
 function bistro() {
@@ -1298,6 +1313,9 @@ function build() {
       const horiz = az === bz, a = horiz ? ax : az, b = horiz ? bx : bz, c = horiz ? az : ax;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 1.05), M.glassRail); m.position.set(horiz ? (a + b) / 2 : c, y + .55, horiz ? c : (a + b) / 2); if (!horiz) m.rotation.y = Math.PI / 2; m.renderOrder = 2; LV[lv].add(m);
       frameBox(lv, horiz, c, a, b, 1.05, 1.1, .06, M.brass);
+      frameBox(lv, horiz, c, a, b, 0, .09, .08, M.metal);
+      const n = Math.max(1, Math.round((b - a) / 1.5));
+      for (let i = 0; i <= n; i++) { const t = a + (b - a) * i / n; frameBox(lv, horiz, c, t - .02, t + .02, .09, 1.05, .05, M.metal); }
       seg(lv, ax, az, bx, bz, .04);
     }
     ROOMS.push({ n: kind === 'terrace' ? 'Teras' : 'Balkon', lv, x0, z0: -dep, x1, z1: 0, balcony: true });
@@ -1329,6 +1347,8 @@ build();
 /* ------------------------------------------------------------------ çevre: kule, deniz, dağlar */
 const floorH = LH;
 const seaY = -(KAT * floorH + 8);
+const coastZ = x => 14 + 16 * Math.sin(x / 120 + 1) + 8 * Math.sin(x / 43) + Math.pow(Math.max(0, Math.abs(x - 10) - 260), 1.2) * .12;
+const landY = (x, z) => { const d = Math.max(0, z - coastZ(x)); return seaY + .4 + Math.min(d, 600) * .025 + (d > 120 ? (d - 120) * .06 * (.6 + .4 * Math.sin(x * .004 + 1) * Math.sin(z * .003)) : 0); };
 {
   const W = PLAN.W, D = PLAN.D;
   // alt katların balkonları ve camları: kulenin parçası olduğunu hissettirir
@@ -1392,14 +1412,26 @@ const sea = new THREE.Mesh(new THREE.PlaneGeometry(24000, 24000, 1, 1), seaMat);
 sea.rotation.x = -Math.PI / 2; sea.position.set(0, seaY, 0); scene.add(sea);
 // sahil, kara ve dağlar
 {
-  const land = new THREE.Mesh(new THREE.PlaneGeometry(6000, 3000), std({ color: 0x55603f, roughness: 1 })); land.rotation.x = -Math.PI / 2; land.position.set(0, seaY + .6, 1540); scene.add(land);
-  const beach = new THREE.Mesh(new THREE.PlaneGeometry(6000, 40), std({ color: 0xd8c3a0, roughness: 1 })); beach.rotation.x = -Math.PI / 2; beach.position.set(0, seaY + .4, 30); scene.add(beach);
+  // kıvrımlı kıyı, yavaşça yükselen yamaçlar, renk geçişli arazi
+  {
+    const cols = 160, rows = 70, pos = [], col = [], idx = [], cA = new THREE.Color(0x8a8a5c), cB = new THREE.Color(0x5d6b43), cC = new THREE.Color(0x7d7058), cS = new THREE.Color(0xd9c6a4), tmp = new THREE.Color();
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const x = -3200 + 6400 * i / cols, t = j / rows, d = j === 0 ? -6 : 3200 * t * t + 4;
+      const z = coastZ(x) + d;
+      pos.push(x, landY(x, z), z);
+      if (d < 14) tmp.copy(cS); else { const n = .5 + .5 * Math.sin(x * .013 + z * .009) * Math.sin(z * .021 - x * .004); tmp.copy(cB).lerp(cA, n * .6).lerp(cC, Math.min(1, d / 2200) * .7); }
+      col.push(tmp.r, tmp.g, tmp.b);
+    }
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + cols + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const land = new THREE.Mesh(g, std({ vertexColors: true, roughness: 1 })); land.receiveShadow = false; scene.add(land);
+  }
   const palmM = std({ color: 0x2f3a28, roughness: 1 }), trunkM = std({ color: 0x5a4636, roughness: 1 });
   for (let i = 0; i < 70; i++) {
-    const x = -900 + R() * 1800, z = 30 + R() * 90, hh = 7 + R() * 6;
+    const x = -900 + R() * 1800, z = coastZ(x) + 16 + R() * 90, hh = 7 + R() * 6, gy = landY(x, z);
     if (x > -20 && x < PLAN.W + 20 && z < 70) continue;
-    add(scene, new THREE.CylinderGeometry(.18, .3, hh, 5), trunkM, x, seaY + hh / 2, z, false);
-    const top = add(scene, new THREE.IcosahedronGeometry(2.2, 0), palmM, x, seaY + hh, z, false); top.scale.y = .45;
+    add(scene, new THREE.CylinderGeometry(.18, .3, hh, 5), trunkM, x, gy + hh / 2, z, false);
+    const top = add(scene, new THREE.IcosahedronGeometry(2.2, 0), palmM, x, gy + hh, z, false); top.scale.y = .45;
   }
   const ridge = (dist, amp, col, seed2) => {
     const n = 220, pos = [], idx = [];
@@ -1417,8 +1449,8 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(0, seaY, 0); scene.add(sea);
   {
     const n = 160, pos = [], idx = [];
     for (let i = 0; i <= n; i++) {
-      const a = -Math.PI * .5 + Math.PI * (i / n), sx = Math.sin(a) * 1600, sz = Math.cos(a) * 1600 + 200;
-      const hh = 120 + 90 * Math.sin(i * .11 + 2) * Math.sin(i * .043 + 1) + 40 * Math.sin(i * .31);
+      const a = -Math.PI * .42 + Math.PI * .84 * (i / n), sx = Math.sin(a) * 1700, sz = Math.cos(a) * 1300 + 700;
+      const hh = (120 + 90 * Math.sin(i * .11 + 2) * Math.sin(i * .043 + 1) + 40 * Math.sin(i * .31)) * Math.pow(Math.sin(Math.PI * i / n), .7);
       pos.push(sx, seaY, sz, sx, seaY + hh, sz);
       if (i < n) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
@@ -1428,8 +1460,8 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(0, seaY, 0); scene.add(sea);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     let k = 0;
     for (let i = 0; i < 700; i++) {
-      const x = (R() - .5) * 2400, z = 260 + Math.pow(R(), .7) * 1200;
-      ps.set(x, seaY + 2 + (z - 260) * .07, z); sc.set(5 + R() * 5, 3.5 + R() * 2.5, 5 + R() * 5); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 3);
+      const x = (R() - .5) * 2400, z = coastZ(x) + 140 + Math.pow(R(), .7) * 1200;
+      ps.set(x, landY(x, z) + 1.2, z); sc.set(5 + R() * 5, 3.5 + R() * 2.5, 5 + R() * 5); q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), R() * 3);
       m4.compose(ps, q, sc); houses.setMatrixAt(k++, m4);
     }
     houses.count = k; scene.add(houses);
