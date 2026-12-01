@@ -1431,7 +1431,7 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(0, seaY, 0); scene.add(sea);
     const x = -900 + R() * 1800, z = coastZ(x) + 16 + R() * 90, hh = 7 + R() * 6, gy = landY(x, z);
     if (x > -20 && x < PLAN.W + 20 && z < 70) continue;
     add(scene, new THREE.CylinderGeometry(.18, .3, hh, 5), trunkM, x, gy + hh / 2, z, false);
-    const top = add(scene, new THREE.IcosahedronGeometry(2.2, 0), palmM, x, gy + hh, z, false); top.scale.y = .45;
+    for (let f = 0; f < 7; f++) { const fr = add(scene, new THREE.BoxGeometry(3.2, .08, .5), palmM, x, gy + hh - .3, z, false); fr.rotation.set(0, f / 7 * 6.28 + R(), -.35); fr.translateX(1.4); }
   }
   const ridge = (dist, amp, col, seed2) => {
     const n = 220, pos = [], idx = [];
