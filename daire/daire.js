@@ -337,7 +337,7 @@ const PLANS = {
       P.place(bed(1.5), 8.61, 4.6 - .07 - 1.135, 0);
       P.rug(8.57, 2.6, 2.6, 2.4);
       P.place(bench(1.3), 8.57, 1.95, 0);
-      P.place(wardrobe(2.2), 6.2 + .07 + .31, 2.0, -90);
+      P.place(wardrobe(1.4), 6.2 + .07 + .31, .95, -90);
       P.art(8.57, 2.1, 4.51, 1.2, .6, 0);
       P.place(plant(1.4), 9.55, .55, 0);
       P.curtains(0, 6.6, 9.6);
@@ -388,7 +388,7 @@ const PLANS = {
       P.art(7.58, 1.75, 1.6, .5, .6, -90); P.art(7.58, 1.75, 1.0, .4, .4, -90);
       P.curtains(0, 7.85, 10.05);
       // ebeveyn
-      P.place(bed(1.8), 14 - .125 - 1.135, 2.75, 90);
+      P.place(bed(1.6, 2.0), 14 - .125 - 1.08, 2.75, 90);
       P.rug(12.6, 2.75, 2.6, 3.0);
       P.place(wardrobe(2.4), 10.4 + .07 + .31, 2.3, -90);
       P.curtains(0, 10.75, 13.65);
@@ -621,7 +621,25 @@ const H = PLAN.H;
 /* ------------------------------------------------------------------ eşyalar (her biri: ön yüzü -z, tabanı y = 0) */
 function piece(w, d, build, kind) { const g = new THREE.Group(); build(g); g.userData.fp = [w, d]; g.userData.kind = kind; return g; }
 const legs4 = (g, w, d, h, r, mat, inset = .08) => { for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(g, r, r * .8, h, mat, sx * (w / 2 - inset), h / 2, sz * (d / 2 - inset), 10); };
-function pillow(g, w, h, d, mat, x, y, z, rx = -.25, ry = 0) { const p = B(g, w, h, d, mat, x, y, z, Math.min(h, d) * .45); p.rotation.set(rx, ry, 0); return p; }
+// kabarık yastık/minder: kenarlara doğru incelen, köşeleri yuvarlanmış kutu (ax: kalınlık ekseni)
+const _pg = new Map();
+function puffGeo(w, h, d, ax = 'z', amt = .8, pw = 2.2) {
+  const key = [w, h, d, ax, amt, pw].map(v => typeof v === 'number' ? v.toFixed(3) : v).join('|');
+  if (_pg.has(key)) return _pg.get(key);
+  const g = new THREE.BoxGeometry(w, h, d, ax === 'x' ? 3 : 12, ax === 'y' ? 3 : 12, ax === 'z' ? 3 : 12), p = g.attributes.position;
+  const half = { x: w / 2, y: h / 2, z: d / 2 };
+  for (let i = 0; i < p.count; i++) {
+    const v = { x: p.getX(i) / half.x, y: p.getY(i) / half.y, z: p.getZ(i) / half.z };
+    const [u1, u2] = ['x', 'y', 'z'].filter(k => k !== ax), e = Math.max(Math.abs(v[u1]), Math.abs(v[u2]));
+    v[ax] *= 1 - Math.pow(e, pw) * amt;
+    const c = Math.abs(v[u1] * v[u2]); v[u1] *= 1 - .07 * c * c; v[u2] *= 1 - .07 * c * c;
+    p.setXYZ(i, v.x * half.x, v.y * half.y, v.z * half.z);
+  }
+  g.computeVertexNormals(); _pg.set(key, g); return g;
+}
+function puff(g, w, h, d, mat, x, y, z, ax, amt, pw) { return add(g, puffGeo(w, h, d, ax, amt, pw), mat, x, y, z); }
+// rx: arkaya (+z) yaslanma açısı
+function pillow(g, w, h, d, mat, x, y, z, rx = -.25, ry = 0) { const p = puff(g, w, h, d, mat, x, y, z, 'z', .82); p.rotation.set(-rx, ry, 0, 'YXZ'); return p; }
 function sofa(w = 2.6, d = .95, mat = F.cream, accent = [F.rust, F.stone]) {
   return piece(w, d, g => {
     B(g, w - .08, .07, d - .1, M.black, 0, .035, 0, .01);                       // gölgede kalan kaide
@@ -631,8 +649,8 @@ function sofa(w = 2.6, d = .95, mat = F.cream, accent = [F.rust, F.stone]) {
     const n = w > 2.3 ? 3 : 2, cw = (w - .36) / n;
     for (let i = 0; i < n; i++) {
       const x = -w / 2 + .18 + cw * (i + .5);
-      B(g, cw - .012, .15, d - .3, mat, x, .345, -.09, .065);                    // oturak minderi
-      const bk = B(g, cw - .02, .46, .2, mat, x, .63, d / 2 - .25, .09); bk.rotation.x = -.14;  // sırt minderi
+      puff(g, cw - .012, .17, d - .3, mat, x, .35, -.09, 'y', .38, 3);                 // oturak minderi
+      const bk = puff(g, cw - .02, .48, .22, mat, x, .64, d / 2 - .27, 'z', .45, 2.6); bk.rotation.x = .14;  // sırt minderi
     }
     pillow(g, .46, .44, .13, accent[0], -w / 2 + .45, .66, d / 2 - .42, -.32, .25);
     pillow(g, .42, .4, .12, accent[1], -w / 2 + .78, .64, d / 2 - .4, -.3, -.1);
@@ -648,7 +666,7 @@ function lsofa(w, dl, mat) {
   const cl = dl - .95, cx = -w / 2 + .475, cz = -.475;
   B(g, .87, .07, cl, M.black, cx, .035, cz, .01);
   B(g, .95, .2, cl, mat, cx, .17, cz, .05);
-  B(g, .77, .15, cl - .02, mat, cx + .09, .345, cz, .065);
+  puff(g, .77, .17, cl - .02, mat, cx + .09, .35, cz, 'y', .38, 3);
   B(g, .18, .42, cl, mat, -w / 2 + .09, .44, cz, .07);
   B(g, .6, .03, .5, F.stone, cx + .1, .44, cz - cl / 2 + .4, .012).rotation.y = .15;
   g.userData.fp = [w, dl]; g.userData.kind = 'L koltuk'; return g;
@@ -656,8 +674,8 @@ function lsofa(w, dl, mat) {
 function armchair(mat) {
   return piece(.85, .85, g => {
     B(g, .78, .2, .8, mat, 0, .26, 0, .07);
-    B(g, .6, .13, .6, mat, 0, .42, -.05, .06);
-    const bk = B(g, .74, .46, .17, mat, 0, .6, .3, .08); bk.rotation.x = -.12;
+    puff(g, .6, .15, .6, mat, 0, .43, -.05, 'y', .38, 3);
+    const bk = puff(g, .64, .46, .18, mat, 0, .62, .26, 'z', .45, 2.6); bk.rotation.x = .12;
     for (const s of [-1, 1]) B(g, .13, .3, .78, mat, s * .32, .47, 0, .06);
     pillow(g, .4, .3, .11, F.linen, 0, .62, .17, -.3);
     legs4(g, .74, .74, .16, .016, M.walnut, .06);
@@ -850,10 +868,10 @@ function bed(w = 1.6, len = 2.1, duvet = F.linen, throwM = F.sand) {
     const np = w > 1.3 ? 2 : 1;
     for (let i = 0; i < np; i++) {
       const x = np === 1 ? 0 : (i - .5) * (w / 2 + .02);
-      pillow(g, np === 1 ? .8 : w / 2 - .06, .5, .16, F.stone, x, .78, zc + len / 2 - .2, -.18);
-      pillow(g, np === 1 ? .72 : w / 2 - .12, .34, .16, F.white, x, .72, zc + len / 2 - .36, -.42);
+      pillow(g, np === 1 ? .78 : w / 2 - .08, .58, .17, F.stone, x, .87, zc + len / 2 - .19, -.2);
+      pillow(g, np === 1 ? .72 : w / 2 - .12, .46, .16, F.white, x, .72, zc + len / 2 - .44, -1.08);
     }
-    pillow(g, .5, .26, .12, throwM, 0, .7, zc + len / 2 - .5, -.5);
+    pillow(g, .46, .3, .13, throwM, 0, .73, zc + len / 2 - .68, -.75);
     // kapitone başlık
     const hw = w + .7, nc = Math.round(hw / .15);
     B(g, hw, 1.3, .06, M.walnut, 0, .72, len / 2 + .02, .01);
@@ -994,7 +1012,7 @@ function kidBed(w = 1.0, len = 2.0) {
     B(g, w, .2, len - .04, F.white, 0, .33, 0, .05);
     B(g, w + .08, .06, len * .7, F.starsDuvet, 0, .45, -len * .15, .03);
     for (const s of [-1, 1]) B(g, .025, .24, len * .7, F.starsDuvet, s * (w / 2 + .05), .33, -len * .15, .01);
-    pillow(g, w * .7, .14, .36, F.white, 0, .5, len / 2 - .3, -.4);
+    pillow(g, w * .68, .42, .15, F.white, 0, .55, len / 2 - .3, -1.1);
     // ev şeklinde çatı çerçevesi (Montessori)
     const hh = 1.55, rh = .55;
     for (const z of [-len / 2 - .05, len / 2 + .05]) {
@@ -1099,13 +1117,15 @@ const root = new THREE.Group(); scene.add(root);
 const LV = [new THREE.Group(), new THREE.Group()]; root.add(LV[0], LV[1]);
 const ABOVE = new THREE.Group(); scene.add(ABOVE);
 const GHOST = new THREE.Group(); GHOST.visible = false; scene.add(GHOST);   // kuş bakışında üst katların çizgileri            // üst katların balkonları: kuş bakışında gizlenir
-const COL = [], PLACED = [], DOORS = [];
+const COL = [], PLACED = [], DOORS = [], BOXES = [];
+const inBox = (lv, x, z, m = 0) => BOXES.some(b => b.lv === lv && x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m);
 const _shGeo = new THREE.PlaneGeometry(1, 1);                                                  // çarpışma doğruları {lv, ax, az, bx, bz, th}
 const ROOMS = [];
 const LIGHTS = [];
 const seg = (lv, ax, az, bx, bz, th = .02) => COL.push({ lv, ax, az, bx, bz, th });
 function boxCol(lv, x, z, w, d) {
   const x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2;
+  BOXES.push({ lv, x0, x1, z0, z1 });
   seg(lv, x0, z0, x1, z0); seg(lv, x1, z0, x1, z1); seg(lv, x1, z1, x0, z1); seg(lv, x0, z1, x0, z0);
 }
 function pointLight(lv, x, y, z, I = 18, dist = 11) {
@@ -1125,6 +1145,78 @@ function wallBox(lv, horiz, c, a, b, y0, y1, t, mat = wallMats) {
     k.position.set(m.position.x, levelY[lv] + .045, m.position.z); k.receiveShadow = true; LV[lv].add(k);
   }
   return m;
+}
+// kapı: açıklığın içine kasa (kenarlara taşmaz), iki yüze pervaz; pervaz, dik duvara değmeyecek kadar kısaltılır
+const DH = 2.2;
+function freeAlong(d, edge, dir) {   // açıklık kenarından duvar boyunca dik bir duvara kadar boş mesafe
+  let free = .08;
+  for (const s of COL) {
+    if (s.lv !== d.lv) continue;
+    const sh = Math.abs(s.az - s.bz) < 1e-6; if (sh === d.horiz) continue;
+    const k = d.horiz ? s.ax : s.az, lo = d.horiz ? Math.min(s.az, s.bz) : Math.min(s.ax, s.bx), hi = d.horiz ? Math.max(s.az, s.bz) : Math.max(s.ax, s.bx);
+    if (d.c < lo - d.t || d.c > hi + d.t) continue;
+    const gap = (k - edge) * dir - s.th;
+    if (gap > -.001 && gap < free) free = Math.max(0, gap - .004);
+  }
+  return free;
+}
+function dressDoors() {
+  for (const d of DOORS) {
+    if (d.type !== 'door') continue;
+    const { lv, horiz, c, a, b, t } = d, jt = .03, cw = .07, ct = .016;
+    frameBox(lv, horiz, c, a, a + jt, 0, DH, t + .006, M.oakLight);
+    frameBox(lv, horiz, c, b - jt, b, 0, DH, t + .006, M.oakLight);
+    frameBox(lv, horiz, c, a, b, DH - jt, DH, t + .006, M.oakLight);
+    const la = Math.min(cw, freeAlong(d, a, -1)), lb = Math.min(cw, freeAlong(d, b, 1));
+    for (const sd of [-1, 1]) {
+      const cc = c + sd * (t / 2 + ct / 2);
+      if (la > .01) frameBox(lv, horiz, cc, a - la, a + .004, 0, DH + cw, ct, M.paintWhite);
+      if (lb > .01) frameBox(lv, horiz, cc, b - .004, b + lb, 0, DH + cw, ct, M.paintWhite);
+      frameBox(lv, horiz, cc, a - la, b + lb, DH, DH + cw, ct, M.paintWhite);
+    }
+  }
+}
+// açık duran kapı kanadı: menteşe ve açılış yönü, eşyaya/duvara çarpmayacak şekilde seçilir
+function doorLeaves(nWall) {
+  const bx = new THREE.Box3(), boxes = PLACED.map(p => { p.item.updateMatrixWorld(true); bx.setFromObject(p.item); return { lv: p.lv, x0: bx.min.x, x1: bx.max.x, z0: bx.min.z, z1: bx.max.z }; });
+  const hit = (lv, r) => boxes.some(q => q.lv === lv && Math.min(q.x1, r.x1) - Math.max(q.x0, r.x0) > 0 && Math.min(q.z1, r.z1) - Math.max(q.z0, r.z0) > 0)
+    || COL.slice(0, nWall).some(s => s.lv === lv && Math.min(Math.max(s.ax, s.bx) + s.th, r.x1) - Math.max(Math.min(s.ax, s.bx) - s.th, r.x0) > .004 && Math.min(Math.max(s.az, s.bz) + s.th, r.z1) - Math.max(Math.min(s.az, s.bz) - s.th, r.z0) > .004);
+  const hitWall = (lv, r) => COL.slice(0, nWall).some(s => s.lv === lv && Math.min(Math.max(s.ax, s.bx) + s.th, r.x1) - Math.max(Math.min(s.ax, s.bx) - s.th, r.x0) > .004 && Math.min(Math.max(s.az, s.bz) + s.th, r.z1) - Math.max(Math.min(s.az, s.bz) - s.th, r.z0) > .004);
+  for (const d of DOORS) {
+    if (d.type !== 'door') continue;
+    const { lv, horiz, c, a, b, t } = d, L = b - a - .065, lt = .04;
+    let pick = null;
+    for (const [hinge, hs] of [[a + .035, 1], [b - .035, -1]]) for (const sd of [1, -1]) {
+      const off = c + sd * (t / 2 + .005), f0 = off, f1 = off + sd * L, p0 = hinge + hs * .005, p1 = hinge + hs * (lt + .005);
+      const r = horiz ? { x0: Math.min(p0, p1), x1: Math.max(p0, p1), z0: Math.min(f0, f1) + (sd > 0 ? .02 : 0), z1: Math.max(f0, f1) - (sd < 0 ? .02 : 0) }
+                      : { z0: Math.min(p0, p1), z1: Math.max(p0, p1), x0: Math.min(f0, f1) + (sd > 0 ? .02 : 0), x1: Math.max(f0, f1) - (sd < 0 ? .02 : 0) };
+      // kanadın süpürdüğü kare duvara değmemeli (dar koridoru kapatmasın)
+      const sq = horiz ? { x0: a + .05, x1: b - .05, z0: Math.min(f0, f1) + (sd > 0 ? .02 : 0), z1: Math.max(f0, f1) - (sd < 0 ? .02 : 0) }
+                       : { z0: a + .05, z1: b - .05, x0: Math.min(f0, f1) + (sd > 0 ? .02 : 0), x1: Math.max(f0, f1) - (sd < 0 ? .02 : 0) };
+      // kanat yalnızca dik bir duvara yaslanabiliyorsa açık durur (yürüyüş yolunu kapatmaz)
+      const back = m => horiz ? { ...r, x0: r.x0 - (hs > 0 ? m : 0), x1: r.x1 + (hs < 0 ? m : 0) } : { ...r, z0: r.z0 - (hs > 0 ? m : 0), z1: r.z1 + (hs < 0 ? m : 0) };
+      const backOk = hitWall(lv, back(.16));
+      if (!pick && !hit(lv, r) && !hitWall(lv, sq) && backOk) pick = { r, hinge, hs, sd, off };
+    }
+    if (!pick) continue;
+    const { hinge, hs, sd, off } = pick, g = new THREE.Group();
+    // kanat: kapı gövdesi + iki yüzde ince çıta paneller + kol
+    B(g, lt, DH - .035, L, M.paintWhite, 0, (DH - .035) / 2, L / 2, .004);
+    for (const fx of [-1, 1]) {
+      B(g, .006, 1.0, L - .22, M.paintWhite, fx * (lt / 2 + .003), 1.42, L / 2, .002);
+      B(g, .006, .72, L - .22, M.paintWhite, fx * (lt / 2 + .003), .52, L / 2, .002);
+      const hx = fx * (lt / 2 + .03);
+      B(g, .014, .014, .13, M.brass, hx, 1.02, L - .14, .005);
+      cyl(g, .025, .025, .012, M.brass, fx * (lt / 2 + .008), 1.02, L - .08, 16).rotation.z = Math.PI / 2;
+    }
+    for (const y of [.25, 1.9]) B(g, lt + .01, .1, .02, M.brass, 0, y, .005, .003);
+    // yerel +z kanat boyunca (menteşeden uca), duvara dik açılır
+    const hx = horiz ? hinge + hs * (lt / 2 + .005) : off, hz = horiz ? off : hinge + hs * (lt / 2 + .005);
+    g.position.set(hx, levelY[lv], hz);
+    g.rotation.y = horiz ? (sd > 0 ? 0 : Math.PI) : (sd > 0 ? Math.PI / 2 : -Math.PI / 2);
+    g.traverse(m => { if (m.isMesh) m.castShadow = true; });
+    LV[lv].add(g);
+  }
 }
 function frameBox(lv, horiz, c, a, b, y0, y1, t, mat) { const m = wallBox(lv, horiz, c, a, b, y0, y1, t, mat); if (m) m.castShadow = false; return m; }
 function glassPane(lv, horiz, c, a, b, y0, y1) {
@@ -1153,11 +1245,9 @@ function buildWall(lv, ax, az, bx, bz, ops, t, hgt, facadeSlides) {
   const end = b0 + (ext ? t / 2 : 0);
   for (const o of list) {
     if (o.a > p) { wallBox(lv, horiz, c, p, o.a, 0, hgt, t); colH(p, o.a); }
-    if (o.type !== 'rail' && o.type !== 'glass' && o.type !== 'window') DOORS.push({ lv, horiz, c, a: o.a, b: o.b, type: o.type });
+    if (o.type !== 'rail' && o.type !== 'glass' && o.type !== 'window') DOORS.push({ lv, horiz, c, a: o.a, b: o.b, type: o.type, t });
     if (o.type === 'door') {
       wallBox(lv, horiz, c, o.a, o.b, 2.2, hgt, t);
-      frameBox(lv, horiz, c, o.a - .04, o.a, 0, 2.24, t + .03, M.walnut); frameBox(lv, horiz, c, o.b, o.b + .04, 0, 2.24, t + .03, M.walnut);
-      frameBox(lv, horiz, c, o.a - .04, o.b + .04, 2.2, 2.25, t + .03, M.walnut);
     } else if (o.type === 'pass') {
       wallBox(lv, horiz, c, o.a, o.b, 2.6, hgt, t);
     } else if (o.type === 'entry') {
@@ -1337,8 +1427,10 @@ function build() {
     }
     
   }
+  dressDoors();
   const nWall = COL.length;
   PLAN.furnish(P);
+  doorLeaves(nWall);
   if (Q.has('audit')) window.__audit = audit(nWall);
   for (const l of LIGHTS) l.userData.base = l.intensity;
 }
@@ -1467,9 +1559,121 @@ sea.rotation.x = -Math.PI / 2; sea.position.set(0, seaY, 0); scene.add(sea);
     houses.count = k; scene.add(houses);
   }
   ridge(3800, 330, 0x6e5878, 4.1);
-  // ufukta birkaç tekne
-  const boatM = std({ color: 0xf4efe8, roughness: .6 });
-  for (let i = 0; i < 9; i++) { const b = add(scene, new THREE.BoxGeometry(6 + R() * 8, 1.4, 2.2), boatM, -700 + R() * 1400, seaY + .5, -300 - R() * 1400, false); b.rotation.y = R() * 3; }
+  buildSurroundings();
+}
+
+/* ------------------------------------------------------------------ çevre: komşu kuleler, site bahçesi, marina, sahil yolu, tekneler */
+function buildSurroundings() {
+  const W = PLAN.W, D = PLAN.D, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  const inst = (geo, mat, list) => {   // list: [x,y,z, sx,sy,sz, yaw]
+    if (!list.length) return null;
+    const m = new THREE.InstancedMesh(geo, mat, list.length);
+    list.forEach((v, i) => { q.setFromAxisAngle(UP, v[6] || 0); m.setMatrixAt(i, m4.compose(ps.set(v[0], v[1], v[2]), q, sc.set(v[3], v[4], v[5]))); });
+    m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; scene.add(m); return m;
+  };
+  const box = new THREE.BoxGeometry(1, 1, 1), cylG = new THREE.CylinderGeometry(.5, .5, 1, 18), boxUp = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+  // --- komşu konut kuleleri: kat kat döşeme bantları, balkon camı, akşam ışığı yanan pencereler
+  const slabs = [], glassL = [], lit = [], rails = [], cores = [], crowns = [];
+  const towers = [[-75, 70, 22, 18, 30], [-150, 55, 26, 20, 24], [-235, 85, 20, 20, 34], [-330, 60, 30, 18, 18], [-440, 95, 24, 22, 28], [-560, 70, 28, 20, 14],
+    [W + 70, 75, 22, 20, 26], [W + 150, 50, 24, 18, 32], [W + 245, 90, 28, 22, 20], [W + 350, 60, 22, 18, 36], [W + 470, 85, 26, 20, 22], [W + 600, 65, 30, 22, 16],
+    [-120, 260, 30, 26, 12], [60, 300, 34, 26, 10], [W + 200, 280, 30, 24, 14], [-300, 320, 36, 28, 9], [W + 420, 330, 30, 26, 11]];
+  for (const [x, dz, w, d, nf] of towers) {
+    const z = coastZ(x) + dz, y0 = landY(x, z), fh = 3.3, yaw = (R() - .5) * .25;
+    for (let f = 0; f < nf; f++) {
+      const y = y0 + 4 + f * fh;
+      slabs.push([x, y, z, w + 2.4, .28, d + 2.4, yaw]);
+      (R() < .16 ? lit : glassL).push([x, y + fh / 2, z, w - .4, fh - .3, d - .4, yaw]);
+      rails.push([x, y + .55, z, w + 2.3, 1.0, d + 2.3, yaw]);
+    }
+    cores.push([x, y0 + 2, z, w + 1, 4, d + 1, yaw]);
+    crowns.push([x, y0 + 4 + nf * fh + 1.2, z, w * .6, 2.4, d * .6, yaw]);
+  }
+  inst(box, std({ color: 0xeae4da, roughness: .85 }), slabs);
+  inst(box, std({ color: 0x343b4c, roughness: .08, metalness: .7 }), glassL);
+  inst(box, std({ color: 0x3b3236, emissive: 0xffc48a, emissiveIntensity: .45, roughness: .2 }), lit);
+  inst(box, std({ color: 0xbfd9de, roughness: .05, transparent: true, opacity: .22, depthWrite: false }), rails);
+  inst(box, std({ color: 0xcfc6ba, roughness: .9 }), cores);
+  inst(box, std({ color: 0xd8d0c4, roughness: .8 }), crowns);
+  // --- kulenin site bahçesi: kıyıya uzanan teras, havuz, çim, şezlonglar, palmiyeler, aydınlatma
+  const gx0 = -28, gx1 = W + 28, gz0 = -26, gz1 = coastZ(W / 2) + 6, gy = seaY + 1.4;
+  B(scene, gx1 - gx0, 1.4, gz1 - gz0, std({ color: 0xd9cdb9, roughness: .9 }), (gx0 + gx1) / 2, seaY + .7, (gz0 + gz1) / 2, .3, false);
+  B(scene, gx1 - gx0 + .6, .3, .6, std({ color: 0xbfb19b, roughness: .9 }), (gx0 + gx1) / 2, gy + .15, gz0, .05, false);
+  const lawn = std({ color: 0x6f8f4e, roughness: 1 });
+  B(scene, 22, .06, 14, lawn, gx0 + 13, gy + .03, gz0 + 12, .02, false);
+  B(scene, 20, .06, 14, lawn, gx1 - 12, gy + .03, gz0 + 12, .02, false);
+  const pool = std({ color: 0x3fb7c9, roughness: .05, metalness: .2, emissive: 0x0c3b44, emissiveIntensity: .5 });
+  B(scene, 30, .3, 9, std({ color: 0xf1ebe1, roughness: .7 }), W / 2, gy + .02, gz0 + 7.5, .05, false);
+  B(scene, 28.6, .32, 7.6, pool, W / 2, gy + .03, gz0 + 7.5, .02, false);
+  const lounge = [];
+  for (let i = 0; i < 12; i++) lounge.push([W / 2 - 15 + i * 2.7, gy + .2, gz0 + 1.8, .7, .35, 1.9, 0]);
+  for (let i = 0; i < 8; i++) lounge.push([W / 2 - 12 + i * 3.4, gy + .2, gz0 + 13.2, .7, .35, 1.9, 0]);
+  inst(box, std({ color: 0xf6f2ea, roughness: .7 }), lounge);
+  const umb = [];
+  for (let i = 0; i < 6; i++) umb.push([W / 2 - 13.5 + i * 5.4, gy + 2.3, gz0 + 1.8, 2.6, .12, 2.6, 0]);
+  inst(cylG, std({ color: 0xe8dcc4, roughness: .9 }), umb);
+  inst(cylG, M.metal, umb.map(u => [u[0], gy + 1.15, u[2], .06, 2.3, .06, 0]));
+  // site palmiyeleri ve bahçe lambaları
+  const palmM = std({ color: 0x3d5230, roughness: .9 }), trunkM = std({ color: 0x6b5543, roughness: 1 });
+  const palmSpots = [];
+  for (let i = 0; i < 10; i++) palmSpots.push([gx0 + 2 + i * (gx1 - gx0 - 4) / 9, gz0 + .9]);
+  for (const [x, z] of [[gx0 + 4, gz0 + 22], [gx0 + 10, gz0 + 25], [gx1 - 4, gz0 + 22], [gx1 - 9, gz0 + 25]]) palmSpots.push([x, z]);
+  for (const [x, z] of palmSpots) {
+    const hh = 7 + R() * 3;
+    add(scene, new THREE.CylinderGeometry(.16, .28, hh, 6), trunkM, x, gy + hh / 2, z, false);
+    for (let f = 0; f < 8; f++) { const fr = add(scene, new THREE.BoxGeometry(2.8, .06, .45), palmM, x, gy + hh - .2, z, false); fr.rotation.set(0, f / 8 * 6.28 + R() * .4, -.4); fr.translateX(1.25); }
+  }
+  const lampP = [], lampH = [];
+  for (let x = gx0 + 3; x < gx1; x += 6) { lampP.push([x, gy + .45, gz0 + 4.6, .08, .9, .08, 0]); lampH.push([x, gy + .95, gz0 + 4.6, .22, .14, .22, 0]); }
+  inst(box, M.metal, lampP); inst(box, std({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 1.2 }), lampH);
+  // --- sahil yolu, yürüyüş yolu, sokak lambaları, arabalar
+  const road = [], walk = [], poles = [], heads = [], cars = [];
+  const carCols = [0xf2f0ec, 0x1f2125, 0x8a1f24, 0x6b7a8c, 0xc9c3b8, 0x2d4a6b];
+  const carMats = carCols.map(c => std({ color: c, roughness: .35, metalness: .4 }));
+  const carLists = carCols.map(() => []);
+  for (let x = -1400; x < 1400; x += 12) {
+    if (x > gx0 - 6 && x < gx1 + 6) continue;
+    const z = coastZ(x) + 26, z2 = coastZ(x + 12) + 26, y = landY(x, z), yaw = -Math.atan2(z2 - z, 12);
+    road.push([x + 6, y + .06, (z + z2) / 2, 12.4, .12, 9, yaw]);
+    walk.push([x + 6, y + .1, (z + z2) / 2 - 7, 12.4, .2, 4, yaw]);
+    if ((x / 12 | 0) % 3 === 0) { poles.push([x, y + 3.2, z - 5, .12, 6.4, .12, 0]); heads.push([x, y + 6.4, z - 4.6, .5, .12, .9, 0]); }
+    if (R() < .35) { const k = R() * carCols.length | 0, lane = R() < .5 ? -2 : 2; carLists[k].push([x + R() * 10, y + .75, z + lane, 4.4, 1.3, 1.9, yaw]); }
+  }
+  inst(box, std({ color: 0x3a3a3e, roughness: .95 }), road);
+  inst(box, std({ color: 0xd8ccb6, roughness: .9 }), walk);
+  inst(box, M.metal, poles); inst(box, std({ color: 0xfff1d6, emissive: 0xffe0b0, emissiveIntensity: 1.4 }), heads);
+  carLists.forEach((l, i) => { inst(box, carMats[i], l); inst(box, std({ color: 0x1b2530, roughness: .1, metalness: .6 }), l.map(c => [c[0], c[1] + .75, c[2], 2.4, .6, 1.7, c[6]])); });
+  // --- marina: dalgakıran, iskeleler ve yatlar
+  const mx = -210, mz = coastZ(mx) - 4, stone = std({ color: 0xb9ad9a, roughness: 1 });
+  B(scene, 6, 3, 170, stone, mx - 70, seaY + .8, mz - 80, .5, false);
+  B(scene, 150, 3, 6, stone, mx, seaY + .8, mz - 165, .5, false);
+  const deck = std({ map: T.deck, roughness: .8 });
+  const hulls = [], cabins = [], masts = [], sails = [];
+  for (let p = 0; p < 4; p++) {
+    const px = mx - 45 + p * 30;
+    B(scene, 3, .4, 120, deck, px, seaY + .9, mz - 62, .05, false);
+    for (let k = 0; k < 9; k++) for (const sd of [-1, 1]) {
+      if (R() < .2) continue;
+      const L = 10 + R() * 9, hz = mz - 12 - k * 13, hx = px + sd * (L / 2 + 2);
+      hulls.push([hx, seaY + .7, hz, L, 1.6, 3.4 + L * .08, Math.PI / 2 * 0]);
+      cabins.push([hx - sd * L * .08, seaY + 2.1, hz, L * .45, 1.3, 2.6, 0]);
+      if (R() < .4) masts.push([hx, seaY + 9, hz, .16, 16, .16, 0]);
+    }
+  }
+  inst(box, std({ color: 0xfbfaf7, roughness: .4 }), hulls);
+  inst(box, std({ color: 0x23303c, roughness: .15, metalness: .5 }), cabins);
+  inst(box, std({ color: 0xdedad2, roughness: .6 }), masts);
+  // --- açıkta yelkenliler ve tekneler
+  const sailG = new THREE.BufferGeometry(); sailG.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 1, 0, .6, 0, 0], 3)); sailG.computeVertexNormals();
+  const sailM = new THREE.MeshStandardMaterial({ color: 0xfaf7f0, roughness: .8, side: THREE.DoubleSide });
+  const boatM = std({ color: 0xf4efe8, roughness: .5 });
+  for (let i = 0; i < 26; i++) {
+    const x = -1500 + R() * 3000, z = -120 - Math.pow(R(), .8) * 1600, yaw = R() * 6.28;
+    if (Math.abs(x - mx) < 120 && z > mz - 200) continue;
+    const sailing = R() < .55, L = sailing ? 9 + R() * 5 : 7 + R() * 10;
+    const b = add(scene, new THREE.BoxGeometry(L, 1.2, L * .3), boatM, x, seaY + .45, z, false); b.rotation.y = yaw;
+    if (sailing) { const sl = new THREE.Mesh(sailG, sailM); sl.scale.set(L * .8, L * 1.3, 1); sl.position.set(x, seaY + 1.2, z); sl.rotation.y = yaw + Math.PI / 2; scene.add(sl); }
+    else add(scene, new THREE.BoxGeometry(L * .4, 1, L * .22), boatM, x, seaY + 1.4, z, false).rotation.y = yaw;
+  }
 }
 
 /* ------------------------------------------------------------------ odalar, etiketler, çipler */
@@ -1494,7 +1698,7 @@ function roomAt(x, z, lv) {
 }
 
 /* ------------------------------------------------------------------ hareket ve çarpışma */
-const PR = .26, EYE = 1.62;
+const PR = .22, EYE = 1.62;
 const player = { x: PLAN.spawn[0], z: PLAN.spawn[1], y: 0, lv: 0, yaw: PLAN.spawn[2] * DEG, pitch: -.04 };
 function stairY(x, z) {
   const s = PLAN.stairs;
@@ -1514,22 +1718,91 @@ function collide(p, lv) {
     }
   }
 }
+/* --- tıkla-yürü: zemine tıklanan yere, kapılardan geçen en kısa yoldan yürü --- */
+const NS = .15, NAV = {};
+function cellFree(lv, x, z, pad = 0) {
+  if (inBox(lv, x, z)) return false;
+  for (const s of COL) {
+    if (s.lv !== lv) continue;
+    const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / l2, 0, 1);
+    if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < PR + s.th + pad) return false;
+  }
+  return true;
+}
+function navGrid(lv) {
+  if (NAV[lv]) return NAV[lv];
+  const rs = ROOMS.filter(r => r.lv === lv);
+  const x0 = Math.min(...rs.map(r => r.x0)), x1 = Math.max(...rs.map(r => r.x1)), z0 = Math.min(...rs.map(r => r.z0)), z1 = Math.max(...rs.map(r => r.z1));
+  const nx = Math.ceil((x1 - x0) / NS), nz = Math.ceil((z1 - z0) / NS), free = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const x = x0 + (i + .5) * NS, z = z0 + (j + .5) * NS;
+    const sy = stairY(x, z); if (sy !== null && (lv === 1 ? sy < LH * .84 : sy > LH * .16)) continue;   // merdivenin ortası iki katta da hedef olmaz
+    if (rs.some(r => x > r.x0 - .11 && x < r.x1 + .11 && z > r.z0 - .11 && z < r.z1 + .11) && cellFree(lv, x, z)) free[j * nx + i] = 1;
+  }
+  return NAV[lv] = { x0, z0, nx, nz, free };
+}
+function findPath(lv, sx, sz, tx, tz) {
+  const g = navGrid(lv), ci = x => clamp(Math.floor((x - g.x0) / NS), 0, g.nx - 1), cj = z => clamp(Math.floor((z - g.z0) / NS), 0, g.nz - 1);
+  const near = (i, j) => {   // en yakın boş hücre
+    let best = -1, bd = 1e9;
+    for (let r = 0; r < 14 && best < 0; r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) {
+      const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= g.nx || jj >= g.nz || !g.free[jj * g.nx + ii]) continue;
+      const d = a * a + b * b; if (d < bd) { bd = d; best = jj * g.nx + ii; }
+    }
+    return best;
+  };
+  const s = near(ci(sx), cj(sz)), t = near(ci(tx), cj(tz)); if (s < 0 || t < 0) return null;
+  const N = g.nx * g.nz, gs = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), open = [s]; gs[s] = 0;
+  const h = k => { const dx = Math.abs(k % g.nx - t % g.nx), dz = Math.abs((k / g.nx | 0) - (t / g.nx | 0)); return Math.max(dx, dz) + .414 * Math.min(dx, dz); };
+  const fs = new Float32Array(N).fill(1e9); fs[s] = h(s);
+  let it = 0;
+  while (open.length && it++ < 200000) {
+    let bi = 0; for (let k = 1; k < open.length; k++) if (fs[open[k]] < fs[open[bi]]) bi = k;
+    const cur = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+    if (cur === t) break; if (done[cur]) continue; done[cur] = 1;
+    const ci0 = cur % g.nx, cj0 = cur / g.nx | 0;
+    for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) {
+      if (!a && !b) continue; const ii = ci0 + a, jj = cj0 + b;
+      if (ii < 0 || jj < 0 || ii >= g.nx || jj >= g.nz) continue;
+      const k = jj * g.nx + ii; if (!g.free[k] || done[k]) continue;
+      if (a && b && (!g.free[cj0 * g.nx + ii] || !g.free[jj * g.nx + ci0])) continue;
+      const ng = gs[cur] + (a && b ? 1.414 : 1);
+      if (ng < gs[k]) { gs[k] = ng; fs[k] = ng + h(k); from[k] = cur; open.push(k); }
+    }
+  }
+  if (from[t] < 0 && s !== t) { findPath.dbg = { s, t, it, open: open.length, nd: done.reduce((u, v) => u + v, 0) }; return null; }
+  const cells = []; for (let k = t; k >= 0; k = from[k]) { cells.push(k); if (k === s) break; }
+  cells.reverse();
+  const pt = k => [g.x0 + (k % g.nx + .5) * NS, g.z0 + ((k / g.nx | 0) + .5) * NS];
+  const clear = (a, b) => { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (NS * .5)); for (let i = 1; i < n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; if (!g.free[cj(z) * g.nx + ci(x)]) return false; } return true; };
+  // görüş hattıyla kısalt
+  const pts = cells.map(pt), out = []; let a = [sx, sz], i = 0;
+  while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !clear(a, pts[j])) j--; out.push(pts[j]); a = pts[j]; i = j; }
+  if (!out.length) out.push(pts[pts.length - 1]);
+  const last = out[out.length - 1]; if (Math.hypot(last[0] - tx, last[1] - tz) < .5 && cellFree(lv, tx, tz)) out[out.length - 1] = [tx, tz];
+  return out;
+}
+const auto = { path: null, stuck: 0, lastD: 0 };
 function updateLevel(p) {
   const sy = stairY(p.x, p.z);
   if (sy !== null) { p.y = sy; p.lv = sy > LH / 2 ? 1 : 0; }
   else p.y = levelY[p.lv];
 }
 // boş, çarpışmasız bir nokta (oda çiplerinde ışınlanmak için)
-function freeSpot(r) {
-  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2; let best = null, bd = 1e9;
-  for (let x = r.x0 + .5; x <= r.x1 - .5; x += .25) for (let z = r.z0 + .5; z <= r.z1 - .5; z += .25) {
-    let ok = true;
+function freeSpot(r, px, pz) {
+  const cx = px ?? (r.x0 + r.x1) / 2, cz = pz ?? (r.z0 + r.z1) / 2; let best = null, bd = 1e9;
+  for (let x = r.x0 + .3; x <= r.x1 - .3; x += .2) for (let z = r.z0 + .3; z <= r.z1 - .3; z += .2) {
+    let ok = !inBox(r.lv, x, z);
     for (const s of COL) {
       if (s.lv !== r.lv) continue;
       const dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1e-9, t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / l2, 0, 1);
       if (Math.hypot(x - s.ax - dx * t, z - s.az - dz * t) < PR + s.th + .12) { ok = false; break; }
     }
     if (ok && stairY(x, z) === null) { const d = Math.hypot(x - cx, z - cz); if (d < bd) { bd = d; best = [x, z]; } }
+  }
+  if (!best) {   // dar odada bile boş bir yer bul: gezinme ızgarasına sor
+    const g = navGrid(r.lv);
+    for (let k = 0; k < g.free.length; k++) if (g.free[k]) { const x = g.x0 + (k % g.nx + .5) * NS, z = g.z0 + ((k / g.nx | 0) + .5) * NS, d = Math.hypot(x - cx, z - cz); if (d < bd) { bd = d; best = [x, z]; } }
   }
   return best || [cx, cz];
 }
@@ -1587,7 +1860,7 @@ const yawTo = (fx, fz, tx, tz) => Math.atan2(-(tx - fx), -(tz - fz));
 function entryFlight() {
   const fac = PLAN.ext.find(e => e[0] === 0 && e[5] === 'facade'), [a, b] = fac[6][0], w = Math.min(1.4, (b - a) / 2), dx = (a + w + b) / 2;
   const dep = Math.max(...PLAN.balcony.filter(x => x[0] === 0).map(x => x[3]));
-  const [ex, ez] = freeSpot({ lv: 0, x0: dx - .9, x1: dx + .9, z0: .9, z1: 2.4 });
+  const [ex, ez] = freeSpot({ lv: 0, x0: dx - 2.2, x1: dx + 2.2, z0: .6, z1: 3.2 }, dx, 1.3);
   const yaw = yawTo(ex, ez, PLAN.W * .55, PLAN.D * .7), topY = PLAN.top ? 6 : LH - .7;
   const p0 = new THREE.Vector3(dx - 2.5, Math.min(EYE + 3.2, topY + 1.2), -dep - 8), p1 = new THREE.Vector3(dx, EYE + .15, -dep * .55), p2 = new THREE.Vector3(ex, EYE, ez);
   if (!PLAN.top) p0.y = Math.min(p0.y, LH - .5);
@@ -1647,12 +1920,34 @@ const endPtr = e => {
   pinch.delete(e.pointerId);
   if (e.pointerId === drag.id) {
     drag.on = false;
-    if (drag.moved < 6 && mode === 'walk' && canLock && !locked && e.pointerType === 'mouse') { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} }
+    if (drag.moved < 8 && mode === 'walk' && !trans && !locked) walkTo(e.clientX, e.clientY);
   }
 };
 canvas.addEventListener('pointerup', endPtr); canvas.addEventListener('pointercancel', endPtr);
 canvas.addEventListener('wheel', e => { if (mode === 'bird') { e.preventDefault(); bird.rad = clamp(bird.rad * (1 + Math.sign(e.deltaY) * .08), 6, 80); idle = 0; } }, { passive: false });
 
+// tıkla-yürü: tıklanan yüzeyden zemindeki hedefi bul
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const marker = new THREE.Mesh(new THREE.RingGeometry(.16, .22, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, depthWrite: false }));
+marker.rotation.x = -Math.PI / 2; marker.visible = false; marker.renderOrder = 5; scene.add(marker);
+function walkTo(cx, cy) {
+  const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+  ray.setFromCamera(ndc, camera); ray.far = 40;
+  const hits = ray.intersectObject(LV[player.lv], true).filter(h => h.object.visible && h.object.material && !h.object.material.transparent);
+  let px, pz;
+  if (hits.length) {
+    const h = hits[0], n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : null;
+    px = h.point.x; pz = h.point.z;
+    if (n && Math.abs(n.y) < .5) { px += n.x * .45; pz += n.z * .45; }   // duvara tıklandıysa önüne git
+  } else {
+    const y = levelY[player.lv], t = (y - ray.ray.origin.y) / ray.ray.direction.y; if (!(t > 0)) return;
+    px = ray.ray.origin.x + ray.ray.direction.x * t; pz = ray.ray.origin.z + ray.ray.direction.z * t;
+  }
+  const p = findPath(player.lv, player.x, player.z, px, pz);
+  if (!p) return;
+  auto.path = p; auto.stuck = 0; auto.lastD = 1e9;
+  const [mx, mz] = p[p.length - 1]; marker.position.set(mx, levelY[player.lv] + .02, mz); marker.visible = true;
+}
 // dokunmatik joystick
 const joy = $('#joy'), knob = joy.querySelector('i'), stick = { x: 0, y: 0, id: null };
 joy.addEventListener('pointerdown', e => { stick.id = e.pointerId; joy.setPointerCapture(e.pointerId); moveStick(e); e.stopPropagation(); });
@@ -1672,8 +1967,8 @@ let hintTimer = 0;
 function showHint() {
   let h = '';
   if (mode === 'bird') h = mobile ? '<b>Sürükle</b>: daireyi döndür · <b>İki parmak</b>: yaklaş<br>Gezmek için <b>İçeri gir</b>' : '<b>Sürükle</b>: daireyi döndür · <b>Tekerlek</b>: yaklaş<br>Gezmek için <b>İçeri gir</b>';
-  else if (mobile) h = '<b>Sol daire</b>: yürü · <b>Ekranı sürükle</b>: etrafına bak';
-  else h = locked ? '<b>W A S D</b>: yürü · <b>Fare</b>: bak · <b>Shift</b>: koş · <b>Esc</b>: imleç' : '<b>Ekrana tıkla</b>, sonra <b>W A S D</b> ile yürü, fareyle bak<br>Ya da sürükleyerek bak, ok tuşlarıyla yürü';
+  else if (mobile) h = '<b>Dokun</b>: oraya yürü · <b>Sürükle</b>: etrafına bak<br><b>Sol daire</b>: serbest yürü';
+  else h = '<b>Tıkla</b>: oraya yürü · <b>Sürükle</b>: etrafına bak<br><b>W A S D</b> / oklar: yürü · <b>Shift</b>: koş';
   hint.innerHTML = h; hint.classList.remove('gone');
   clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.add('gone'), 5200);
 }
@@ -1742,9 +2037,22 @@ function step(dt, raw = dt) {
   if (!locked) { if (keys.ArrowLeft) player.yaw += dt * 1.8; if (keys.ArrowRight) player.yaw -= dt * 1.8; }
   else { if (keys.ArrowLeft) fx -= 1; if (keys.ArrowRight) fx += 1; }
   fz -= stick.y; fx += stick.x;
-  const l = Math.hypot(fx, fz);
+  let l = Math.hypot(fx, fz);
+  if (l > .05) auto.path = null, marker.visible = false;
+  else if (auto.path) {   // tıklanan noktaya yürü
+    const [tx, tz] = auto.path[0], dx = tx - player.x, dz = tz - player.z, d = Math.hypot(dx, dz);
+    if (d < (auto.path.length > 1 ? .35 : .12)) { auto.path.shift(); auto.stuck = 0; auto.lastD = 1e9; if (!auto.path.length) { auto.path = null; marker.visible = false; } }
+    else {
+      const want = Math.atan2(-dx, -dz); let dy = want - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      if (!drag.on) player.yaw += dy * Math.min(1, dt * 4);
+      const s = Math.sin(player.yaw), c = Math.cos(player.yaw), k = Math.min(1, d / .5);
+      fz = (-s * dx - c * dz) / d * k; fx = (c * dx - s * dz) / d * k; l = Math.hypot(fx, fz);
+      auto.stuck = auto.lastD - d < dt * .25 ? auto.stuck + dt : 0; auto.lastD = Math.min(auto.lastD, d);
+      if (auto.stuck > .6) { auto.path.shift(); auto.stuck = 0; auto.lastD = 1e9; if (!auto.path.length) { auto.path = null; marker.visible = false; } }
+    }
+  }
   if (l > .05) {
-    const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.2 : 1.7) * Math.min(1, l), nx = fx / Math.max(1, l), nz = fz / Math.max(1, l);
+    const sp = (keys.ShiftLeft || keys.ShiftRight ? 3.8 : 2.2) * Math.min(1, l), nx = fx / Math.max(1, l), nz = fz / Math.max(1, l);
     const s = Math.sin(player.yaw), c = Math.cos(player.yaw);
     const mx = (-s * nz + c * nx) * sp * dt, mz = (-c * nz - s * nx) * sp * dt;
     const n = Math.ceil(Math.hypot(mx, mz) / .1);
@@ -1790,4 +2098,4 @@ entryFlight();
 if (Q.has('bird')) { trans = null; setMode('bird'); }
 try { const v = ABOVE.visible; ABOVE.visible = true; renderer.compile(scene, camera); ABOVE.visible = v; } catch (_) {}   // gölgeler ilk yürüyüşte takılmasın
 requestAnimationFrame(t => { last = t; frame(t); setTimeout(() => $('#load').classList.add('gone'), 250); });
-window.__daire = { player, PLAN, COL, setMode, goWalk, goBird, entryFlight, enterHome, bird, birdIntro, camera, renderer, scene, flyTo, freeSpot, ROOMS, get mode() { return mode; } };
+window.__daire = { player, PLAN, COL, setMode, goWalk, goBird, entryFlight, findPath, auto, navGrid, cellFree, BOXES, DOORS, step, enterHome, bird, birdIntro, camera, renderer, scene, flyTo, freeSpot, ROOMS, get mode() { return mode; } };
