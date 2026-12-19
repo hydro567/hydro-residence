@@ -7,7 +7,7 @@ from bpy_extras.object_utils import world_to_camera_view
 
 Q = os.environ.get('HYDRO_Q', 'final')
 CFG = {'preview': dict(hero=(960, 540, 24), mob=(540, 960, 24), pano=(1024, 512, 12), types=['3+1']),
-       'final': dict(hero=(2560, 1440, 128), mob=(1080, 1920, 96), pano=(1600, 800, 32), types=['1+1', '2+1', '3+1', '4+1', '5+1'])}[Q]
+       'final': dict(hero=(2560, 1440, 200), mob=(1080, 1920, 160), pano=(2048, 1024, 28), types=['1+1', '2+1', '3+1', '4+1', '5+1'])}[Q]
 OUT = H.OUT
 DATA = json.load(open(os.path.join(H.HERE, 'plans.json'), encoding='utf-8'))
 T0 = time.time()
@@ -23,12 +23,12 @@ def set_world(elev, azim, strength):
     H.world_sky(elev, azim, strength)
 
 # ---------------- kule kahraman görüntüsü
-set_world(2.0, 205, .3)
+set_world(5.0, 245, .55)
 tgt = (0, H.TCY, 52)
 hero = H.camera('hero', (38, 150, 9), (0, H.TCY, 47), 30)
 mob = H.camera('hero_mob', (30, 160, 8), (0, H.TCY, 48), 22)
 proj = {}
-for name, cam, (w, h, s) in (('hero', hero, CFG['hero']), ('hero_mob', mob, CFG['mob'])):
+for name, cam, (w, h, s) in ((() if os.environ.get('HYDRO_ONLY') == 'pano' else (('hero', hero, CFG['hero']), ('hero_mob', mob, CFG['mob'])))):
     H.render_setup(w, h, s); sc.camera = cam; bpy.context.view_layer.update()
     floors = {}
     for f in range(1, H.NFL + 1):
@@ -39,7 +39,9 @@ for name, cam, (w, h, s) in (('hero', hero, CFG['hero']), ('hero_mob', mob, CFG[
         floors[f] = {'top': [[round(p.x, 4), round(1 - p.y, 4)] for p in poly_top], 'bot': [[round(p.x, 4), round(1 - p.y, 4)] for p in poly_bot]}
     proj[name] = {'w': w, 'h': h, 'floors': floors}
     H.render_to(cam, os.path.join(OUT, name + '.jpg')); tl(name)
-json.dump(proj, open(os.path.join(OUT, 'floors.json'), 'w'))
+if proj: json.dump(proj, open(os.path.join(OUT, 'floors.json'), 'w'))
+if os.environ.get('HYDRO_ONLY') == 'hero':
+    open(os.path.join(OUT, 'DONE_hero'), 'w').write('ok'); raise SystemExit
 
 # ---------------- daireler: 360° panoramalar
 set_world(13, 215, 1.0)
