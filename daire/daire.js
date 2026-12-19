@@ -1117,7 +1117,7 @@ const root = new THREE.Group(); scene.add(root);
 const LV = [new THREE.Group(), new THREE.Group()]; root.add(LV[0], LV[1]);
 const ABOVE = new THREE.Group(); scene.add(ABOVE);
 const GHOST = new THREE.Group(); GHOST.visible = false; scene.add(GHOST);   // kuş bakışında üst katların çizgileri            // üst katların balkonları: kuş bakışında gizlenir
-const COL = [], PLACED = [], DOORS = [], BOXES = [];
+const COL = [], PLACED = [], DOORS = [], BOXES = [], LEAVES = [];
 const inBox = (lv, x, z, m = 0) => BOXES.some(b => b.lv === lv && x > b.x0 - m && x < b.x1 + m && z > b.z0 - m && z < b.z1 + m);
 const _shGeo = new THREE.PlaneGeometry(1, 1);                                                  // çarpışma doğruları {lv, ax, az, bx, bz, th}
 const ROOMS = [];
@@ -1200,6 +1200,7 @@ function doorLeaves(nWall) {
     }
     if (!pick) continue;
     const { hinge, hs, sd, off } = pick, g = new THREE.Group();
+    LEAVES.push({ lv, horiz, c, a, b, t, hinge, hs, sd, off, L });
     // kanat: kapı gövdesi + iki yüzde ince çıta paneller + kol
     B(g, lt, DH - .035, L, M.paintWhite, 0, (DH - .035) / 2, L / 2, .004);
     for (const fx of [-1, 1]) {
@@ -1429,8 +1430,16 @@ function build() {
   }
   dressDoors();
   const nWall = COL.length;
+  if (Q.has('export')) {   // Blender'a aktarım: yerleşim çağrılarını kaydet
+    const log = [], orig = {};
+    for (const k of Object.keys(P)) { orig[k] = P[k]; P[k] = function (...a) { log.push({ fn: k, args: a.map(v => v && v.isObject3D ? { kind: v.userData.kind, fp: v.userData.fp } : v) }); return orig[k].apply(P, a); }; }
+    window.__export = { log };
+    PLAN.furnish(P);
+    for (const k of Object.keys(orig)) P[k] = orig[k];
+  } else
   PLAN.furnish(P);
   doorLeaves(nWall);
+  if (window.__export) Object.assign(window.__export, { doors: DOORS, leaves: LEAVES, plan: JSON.parse(JSON.stringify(PLAN, (k, v) => typeof v === 'function' ? undefined : v)), H, LH, KAT, W: PLAN.W, D: PLAN.D, levelY });
   if (Q.has('audit')) window.__audit = audit(nWall);
   for (const l of LIGHTS) l.userData.base = l.intensity;
 }

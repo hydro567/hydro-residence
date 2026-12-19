@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hydro Residence — Daire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#f4efe8;--dim:rgba(244,239,232,.62);--gold:#e7c48a;--glass:rgba(18,16,20,.45)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0b0a0d;color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden;touch-action:none}
+canvas{display:block;position:fixed;inset:0;cursor:grab}
+canvas:active{cursor:grabbing}
+.pill{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:30px}
+#back{position:fixed;top:20px;left:22px;z-index:5;padding:10px 16px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+#title{position:fixed;left:26px;bottom:96px;z-index:4;pointer-events:none}
+#title small{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold)}
+#title h1{font-family:Fraunces,serif;font-weight:300;font-size:clamp(34px,5vw,58px);line-height:1;margin-top:8px;text-shadow:0 2px 30px rgba(0,0,0,.4)}
+#rooms{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:5;display:flex;gap:4px;padding:5px;max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+#rooms button{all:unset;cursor:pointer;white-space:nowrap;padding:9px 15px;border-radius:24px;font-size:12px;color:var(--dim);transition:.2s}
+#rooms button.on{background:var(--ink);color:#141216}
+#rooms button:hover:not(.on){color:var(--ink)}
+#plan{position:fixed;top:18px;right:18px;z-index:5;padding:12px;border-radius:16px}
+#plan svg{display:block}
+#plan rect{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.35);stroke-width:.06;cursor:pointer;transition:fill .2s}
+#plan rect.on{fill:rgba(231,196,138,.55);stroke:var(--gold)}
+#plan rect:hover{fill:rgba(255,255,255,.2)}
+#plan text{font-size:.5px;fill:rgba(255,255,255,.75);pointer-events:none;text-anchor:middle}
+#plan .lv{font-size:10px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:6px;display:flex;gap:10px}
+#plan .lv button{all:unset;cursor:pointer}#plan .lv button.on{color:var(--gold)}
+.hs{position:fixed;z-index:3;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:opacity .2s}
+.hs i{width:38px;height:38px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);background:rgba(255,255,255,.18);backdrop-filter:blur(6px);box-shadow:0 0 0 6px rgba(255,255,255,.08);transition:transform .2s}
+.hs:hover i{transform:scale(1.15)}
+.hs span{font-size:11px;letter-spacing:.08em;padding:5px 10px;border-radius:20px;background:rgba(10,9,12,.55);white-space:nowrap}
+#fade{position:fixed;inset:0;background:#0b0a0d;z-index:8;opacity:1;transition:opacity .6s;pointer-events:none}
+#hint{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:4;font-size:11px;letter-spacing:.12em;color:var(--dim);padding:8px 14px;text-transform:uppercase;transition:opacity 1s}
+@media (max-width:760px){#plan{transform:scale(.72);transform-origin:top right}#title{bottom:84px;left:18px}#hint{display:none}}
+</style>
+</head>
+<body>
+<a id="back" class="pill" href="index.html">← Kuleye dön</a>
+<div id="hint" class="pill">Sürükle: etrafına bak · Noktalara tıkla: diğer odaya geç</div>
+<div id="title"><small id="sub"></small><h1 id="rname"></h1></div>
+<div id="plan" class="pill"></div>
+<nav id="rooms" class="pill"></nav>
+<div id="fade"></div>
+<script type="module">
+import * as THREE from './daire/three.module.min.js';
+const $ = s => document.querySelector(s);
+const q = new URLSearchParams(location.search), TIP = q.get('tip') || '3+1', KAT = +q.get('kat') || 14;
+$('#back').href = 'index.html?kat=' + KAT;
+const NAMES = { '1+1': 'Tek yatak odalı', '2+1': 'İki yatak odalı', '3+1': 'Üç yatak odalı', '4+1': 'Dubleks', '5+1': 'Çatı katı' };
+$('#sub').textContent = `Kat ${KAT} · ${TIP} · ${NAMES[TIP] || ''}`;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace; document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .1, 100);
+const geo = new THREE.SphereGeometry(10, 64, 40); geo.scale(-1, 1, 1);
+const matA = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: false }), matB = matA.clone(); matB.opacity = 0;
+const sA = new THREE.Mesh(geo, matA), sB = new THREE.Mesh(geo, matB); sB.renderOrder = 1; scene.add(sA, sB);
+const loader = new THREE.TextureLoader(), cache = {};
+const tex = src => cache[src] || (cache[src] = new Promise(res => loader.load(src, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; res(t); })));
+let yaw = 0, pitch = 0, fov = 72, D, cur = -1, busy = false, hs = [];
+// Blender eşdikdörtgen: u = .5 + atan2(X, Y) / 2π (Y ileri, X sağ). Three küresinde aynı yönü bulmak için:
+const dirOf = (dx, dy, dz) => { const yawB = Math.atan2(dx, dy), pit = Math.atan2(dz, Math.hypot(dx, dy)); return { yaw: yawB, pitch: pit }; };
+function lookVec(y, p) { return new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); }
+// kürede u=.5 (+Y Blender) üç.js -Z'ye gelsin: SphereGeometry'de u=.5 -> +X yönündedir; kaydır
+sA.rotation.y = sB.rotation.y = -Math.PI / 2;
+fetch('render/panos.json').then(r => r.json()).then(j => {
+  D = j[TIP]; if (!D) { $('#rname').textContent = 'Bu daire tipi henüz hazırlanıyor'; $('#fade').style.opacity = 0; return; }
+  const nav = $('#rooms');
+  D.rooms.forEach((r, i) => { const b = document.createElement('button'); b.textContent = r.name; b.onclick = () => go(i); nav.appendChild(b); });
+  plan(0); go(0, true);
+});
+function plan(lv) {
+  const R = D.rooms; const lvs = [...new Set(R.map(r => r.lv))];
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+  for (const r of R) { const [a, b, c, d] = r.rect; x0 = Math.min(x0, a); z0 = Math.min(z0, b); x1 = Math.max(x1, c); z1 = Math.max(z1, d); }
+  const W = 210, s = W / (x1 - x0), H = (z1 - z0) * s;
+  let h = lvs.length > 1 ? `<div class="lv">${lvs.map(l => `<button data-l="${l}" class="${l === lv ? 'on' : ''}">${l ? 'Üst kat' : 'Alt kat'}</button>`).join('')}</div>` : '';
+  h += `<svg width="${W}" height="${H.toFixed(0)}" viewBox="${x0} ${z0} ${x1 - x0} ${z1 - z0}">`;
+  R.forEach((r, i) => { if (r.lv !== lv) return; const [a, b, c, d] = r.rect; h += `<rect data-i="${i}" x="${a}" y="${b}" width="${c - a}" height="${d - b}" class="${i === cur ? 'on' : ''}"/><text x="${(a + c) / 2}" y="${(b + d) / 2 + .15}">${r.name.split(' ')[0]}</text>`; });
+  $('#plan').innerHTML = h + '</svg>';
+  $('#plan').querySelectorAll('rect').forEach(e => e.onclick = () => go(+e.dataset.i));
+  $('#plan').querySelectorAll('.lv button').forEach(e => e.onclick = () => plan(+e.dataset.l));
+}
+async function go(i, first) {
+  if (busy || i === cur) return; busy = true;
+  const r = D.rooms[i], t = await tex('render/' + r.img);
+  if (first) { matA.map = t; matA.needsUpdate = true; $('#fade').style.opacity = 0; }
+  else {
+    // geçiş: yeni görüntü üstte belirir, hafif ileri kayma
+    matB.map = t; matB.opacity = 0; matB.needsUpdate = true;
+    if (cur >= 0) { const a = D.rooms[cur].pos, b = r.pos, d = dirOf(b[0] - a[0], b[1] - a[1], 0); turnTo(d.yaw); }
+    const t0 = performance.now();
+    await new Promise(res => { (function f() { const k = Math.min(1, (performance.now() - t0) / 700); matB.opacity = k; fov = 72 - 10 * Math.sin(k * Math.PI) ; camera.fov = fov; camera.updateProjectionMatrix(); if (k < 1) requestAnimationFrame(f); else res(); })(); });
+    matA.map = t; matA.needsUpdate = true; matB.opacity = 0;
+  }
+  cur = i; $('#rname').textContent = r.name;
+  document.querySelectorAll('#rooms button').forEach((b, k) => b.classList.toggle('on', k === i));
+  plan(r.lv); spots(); busy = false;
+}
+let turn = null;
+function turnTo(y) { let d = y - yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); turn = { from: yaw, d, t0: performance.now() }; }
+function spots() {
+  hs.forEach(h => h.el.remove()); hs = [];
+  const a = D.rooms[cur].pos;
+  for (const [i, j, p] of D.links) {
+    if (i !== cur && j !== cur) continue; const k = i === cur ? j : i;
+    const d = dirOf(p[0] - a[0], p[1] - a[1], p[2] - a[2] - .9);
+    const el = document.createElement('div'); el.className = 'hs'; el.innerHTML = `<i></i><span>${D.rooms[k].name}</span>`;
+    el.onclick = () => go(k); document.body.appendChild(el); hs.push({ el, v: lookVec(d.yaw, d.pitch) });
+  }
+}
+// bakış
+let drag = null;
+const cv = renderer.domElement;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw, pitch }; turn = null; cv.setPointerCapture(e.pointerId); $('#hint').style.opacity = 0; });
+cv.addEventListener('pointermove', e => { if (!drag) return; const k = fov / innerHeight * Math.PI / 180; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = Math.max(-1.3, Math.min(1.3, drag.pitch + (e.clientY - drag.y) * k)); });
+cv.addEventListener('pointerup', () => drag = null);
+addEventListener('wheel', e => { fov = Math.max(40, Math.min(90, fov + e.deltaY * .03)); camera.fov = fov; camera.updateProjectionMatrix(); }, { passive: true });
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') yaw -= .1; if (e.key === 'ArrowRight') yaw += .1; if (e.key === 'Escape') location.href = $('#back').href; });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const v = new THREE.Vector3();
+renderer.setAnimationLoop(() => {
+  if (turn) { const k = Math.min(1, (performance.now() - turn.t0) / 700), e = k * k * (3 - 2 * k); yaw = turn.from + turn.d * e; if (k >= 1) turn = null; }
+  if (!drag && !turn && cur >= 0) yaw += .00025;
+  camera.lookAt(lookVec(yaw, pitch));
+  renderer.render(scene, camera);
+  for (const h of hs) {
+    v.copy(h.v).project(camera); const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    h.el.style.opacity = vis ? 1 : 0; h.el.style.pointerEvents = vis ? 'auto' : 'none';
+    h.el.style.left = (v.x * .5 + .5) * innerWidth + 'px'; h.el.style.top = (-v.y * .5 + .5) * innerHeight + 'px';
+  }
+});
+</script>
+</body>
+</html>
