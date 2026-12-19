@@ -29,7 +29,7 @@ hero = H.camera('hero', (38, 150, 9), (0, H.TCY, 47), 30)
 mob = H.camera('hero_mob', (30, 160, 8), (0, H.TCY, 48), 22)
 proj = {}
 for name, cam, (w, h, s) in (('hero', hero, CFG['hero']), ('hero_mob', mob, CFG['mob'])):
-    H.render_setup(w, h, s); sc.camera = cam
+    H.render_setup(w, h, s); sc.camera = cam; bpy.context.view_layer.update()
     floors = {}
     for f in range(1, H.NFL + 1):
         z = H.floorZ(f)
