@@ -1,148 +1,62 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Hydro Residence — Kule</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#f4efe8;--dim:rgba(244,239,232,.62);--gold:#e7c48a;--glass:rgba(18,16,20,.42)}
-*{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:#0b0a0d;color:var(--ink);font-family:Inter,system-ui,sans-serif;overflow:hidden}
-#stage{position:fixed;inset:0;overflow:hidden}
-#scene{position:absolute;inset:0;transform-origin:50% 50%;transition:transform 1.4s cubic-bezier(.7,0,.2,1),filter 1.4s}
-#scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#scene svg{position:absolute;inset:0;width:100%;height:100%}
-#scene.zoom{filter:brightness(1.15)}
-.fl{fill:rgba(231,196,138,0);stroke:rgba(231,196,138,0);stroke-width:1.5;transition:fill .25s,stroke .25s;cursor:pointer;vector-effect:non-scaling-stroke}
-.fl.on{fill:rgba(231,196,138,.22);stroke:rgba(255,226,170,.95)}
-.shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,7,10,.72),rgba(8,7,10,.15) 38%,rgba(8,7,10,0) 60%),linear-gradient(0deg,rgba(8,7,10,.55),transparent 30%);pointer-events:none}
-header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px 34px;z-index:5;font-size:12px;letter-spacing:.18em;text-transform:uppercase}
-header b{font-weight:500}
-header nav{display:flex;gap:26px;color:var(--dim)}
-.hero{position:fixed;left:6vw;bottom:13vh;z-index:4;max-width:520px;pointer-events:none}
-.hero small{display:block;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--gold);margin-bottom:16px}
-.hero h1{font-family:Fraunces,serif;font-weight:300;font-size:clamp(54px,8vw,112px);line-height:.92;letter-spacing:-.02em}
-.hero p{margin-top:22px;color:var(--dim);font-size:14px;line-height:1.65;max-width:400px}
-.stats{display:flex;gap:34px;margin-top:26px}
-.stats div{font-size:11px;color:var(--dim);letter-spacing:.08em}
-.stats b{display:block;font-family:Fraunces,serif;font-weight:300;font-size:30px;color:var(--ink);letter-spacing:0}
-/* kat cetveli */
-#ruler{position:fixed;right:30px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column-reverse;gap:3px;padding:14px 10px;border-radius:30px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1)}
-#ruler button{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:8px;height:14px;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
-#ruler button i{display:block;width:12px;height:1px;background:rgba(255,255,255,.4);transition:.2s}
-#ruler button span{opacity:0;transition:.2s;width:18px;text-align:right}
-#ruler button:hover span,#ruler button.on span{opacity:1}
-#ruler button.on i{width:24px;background:var(--gold)}
-#ruler button.on{color:var(--gold)}
-/* bilgi kartı */
-#card{position:fixed;z-index:6;width:270px;padding:18px 18px 16px;border-radius:16px;background:rgba(16,14,18,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.12);opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s;pointer-events:none}
-#card.on{opacity:1;transform:none;pointer-events:auto}
-#card small{font-size:10px;letter-spacing:.25em;color:var(--gold);text-transform:uppercase}
-#card h3{font-family:Fraunces,serif;font-weight:300;font-size:26px;margin:6px 0 10px}
-#card dl{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:11px;color:var(--dim)}
-#card dd{color:var(--ink);font-size:13px;margin-top:2px}
-#card button{all:unset;cursor:pointer;margin-top:14px;display:flex;justify-content:space-between;align-items:center;width:100%;padding:11px 14px;border-radius:30px;background:var(--ink);color:#141216;font-size:12px;font-weight:500;letter-spacing:.06em;box-sizing:border-box}
-#hint{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:5;font-size:11px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;padding:9px 16px;border-radius:30px;background:var(--glass);backdrop-filter:blur(10px)}
-#veil{position:fixed;inset:0;background:#0b0a0d;z-index:20;opacity:0;pointer-events:none;transition:opacity .7s}
-#veil.on{opacity:1}
-@media (max-width:760px){
-  header{padding:16px 18px} header nav{display:none}
-  .hero{left:20px;right:90px;bottom:auto;top:76px}
-  .hero h1{font-size:52px} .hero p{display:none} .stats{gap:20px} .stats b{font-size:22px}
-  #ruler{right:12px;padding:10px 6px} #ruler button{height:12px}
-  #card{left:16px!important;right:16px;bottom:72px;top:auto!important;width:auto}
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hydro Residence — Katını Seç</title>
+<meta name="description" content="Hydro Residence, Yalıkavak. Kuleden katını seç, dairenin içine gir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;1,400&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="stage"><div id="scene"><img id="img" alt="Hydro Residence kulesi, gün batımında deniz kıyısında"><svg id="svg" preserveAspectRatio="xMidYMid slice"></svg></div><div class="shade"></div></div>
-<header><b>Hydro Residence</b><nav><span>Kule</span><span>Daireler</span><span>Konum</span><span>İletişim</span></nav></header>
-<section class="hero">
-  <small>Akdeniz kıyısında · 27 kat</small>
-  <h1>Hydro<br>Residence</h1>
-  <p>Kıvrımlı balkonlarıyla denize açılan 27 katlı kule. Sağdaki cetvelden bir kat seç, kartta daireyi gör, sonra içeri gir.</p>
-  <div class="stats"><div><b>27</b>kat</div><div><b>5</b>daire tipi</div><div><b>180°</b>deniz manzarası</div></div>
-</section>
-<nav id="ruler" aria-label="Kat seçimi"></nav>
-<div id="card" role="dialog" aria-live="polite"></div>
-<div id="hint">Bir kat seç</div>
-<div id="veil"></div>
-<script>
-const $ = s => document.querySelector(s);
-const mob = matchMedia('(max-width:760px)').matches;
-const IMG = mob ? 'render/hero_mob.jpg' : 'render/hero.jpg';
-const TYPES = f => f >= 26 ? { t: 'Çatı katı', r: '5+1', m2: 460, base: 68e6, L: 'P' } : f >= 22 ? { t: 'Dubleks', r: '4+1', m2: 265, base: 36e6, L: 'D' } : f >= 14 ? { t: 'Üç yatak odalı', r: '3+1', m2: 192, base: 23e6, L: 'C' } : f >= 8 ? { t: 'İki yatak odalı', r: '2+1', m2: 136, base: 15.5e6, L: 'B' } : { t: 'Tek yatak odalı', r: '1+1', m2: 82, base: 9.4e6, L: 'A' };
-const money = p => (p / 1e6).toFixed(1).replace('.', ',') + ' milyon ₺';
-let FL = null, sel = 0, polys = {};
-$('#img').src = IMG;
-fetch('render/floors.json?v=' + Date.now()).then(r => r.json()).then(j => { FL = j[mob ? 'hero_mob' : 'hero']; draw(); });
-function draw() {
-  const svg = $('#svg'); svg.setAttribute('viewBox', `0 0 ${FL.w} ${FL.h}`);
-  svg.innerHTML = '';
-  for (let f = 1; f <= 27; f++) {
-    const d = FL.floors[f]; if (!d) continue;
-    // kat bandı: döşeme üst çizgisi + bir üst kat çizgisinin arası (görünen kenarlar)
-    const top = d.bot.map(p => [p[0] * FL.w, p[1] * FL.h]), bot = d.top.map(p => [p[0] * FL.w, p[1] * FL.h]);
-    const xs = bot.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
-    // önde görünen yarıyı al: en alttaki noktalar (ekranda y büyük)
-    const front = (arr) => arr.filter((p, i) => true);
-    const yb = Math.max(...bot.map(p => p[1])), yt = Math.min(...top.map(p => p[1]));
-    const lowerEdge = bot.slice().sort((a, b) => a[0] - b[0]), upperEdge = top.slice().sort((a, b) => b[0] - a[0]);
-    const hullB = edge(bot, true), hullT = edge(top, true).reverse();
-    const pts = hullB.concat(hullT).map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
-    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
-    poly.setAttribute('points', pts); poly.setAttribute('class', 'fl'); poly.dataset.f = f;
-    poly.addEventListener('mouseenter', () => pick(f, false)); poly.addEventListener('click', () => pick(f, true));
-    svg.appendChild(poly); polys[f] = poly;
-  }
-}
-// ekranda görünen (alt/üst) zarf çizgisi: x'e göre sıralayıp her x bandında uç değeri al
-function edge(arr, lower) {
-  const n = 40, xs = arr.map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), out = [];
-  for (let i = 0; i <= n; i++) {
-    const x = x0 + (x1 - x0) * i / n; let best = null;
-    for (let k = 0; k < arr.length; k++) {
-      const a = arr[k], b = arr[(k + 1) % arr.length];
-      if ((a[0] - x) * (b[0] - x) > 0 || a[0] === b[0]) continue;
-      const y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
-      if (best === null || (lower ? y > best : y < best)) best = y;
-    }
-    if (best !== null) out.push([x, best]);
-  }
-  return lower ? out : out.reverse();
-}
-const ruler = $('#ruler');
-for (let f = 1; f <= 27; f++) { const b = document.createElement('button'); b.innerHTML = `<span>${f}</span><i></i>`; b.title = `${f}. kat`; b.onclick = () => pick(f, true); b.onmouseenter = () => pick(f, false); ruler.appendChild(b); }
-function pick(f, lock) {
-  sel = f;
-  ruler.querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', i + 1 === f));
-  for (const k in polys) polys[k].classList.toggle('on', +k === f);
-  const u = TYPES(f), price = u.base * (1 + (f - 1) * .012), card = $('#card');
-  card.innerHTML = `<small>Kat ${f} · Daire ${f}${u.L}</small><h3>${u.t}</h3><dl><div><dt>Tip</dt><dd>${u.r}</dd></div><div><dt>Alan</dt><dd>${u.m2} m²</dd></div><div><dt>Manzara</dt><dd>${f > 18 ? '180° deniz' : 'Açık deniz'}</dd></div><div><dt>Fiyat</dt><dd>${money(price)}</dd></div></dl><button id="go">İçeri gir <span>→</span></button>`;
-  $('#go').onclick = () => enter(f);
-  if (!mob && FL && FL.floors[f]) {
-    const r = $('#scene').getBoundingClientRect(), s = Math.max(r.width / FL.w, r.height / FL.h), ox = (r.width - FL.w * s) / 2, oy = (r.height - FL.h * s) / 2;
-    const p = FL.floors[f].top, xs = p.map(q => q[0]), ys = p.map(q => q[1]);
-    const x = ox + Math.max(...xs) * FL.w * s + 40, y = oy + Math.min(...ys) * FL.h * s - 60;
-    card.style.left = Math.min(x, innerWidth - 330) + 'px'; card.style.top = Math.max(80, Math.min(y, innerHeight - 280)) + 'px';
-  }
-  card.classList.add('on'); $('#hint').textContent = lock ? 'İçeri girmek için kartı kullan' : 'Tıkla, katı seç';
-}
-function enter(f) {
-  const u = TYPES(f), sc = $('#scene');
-  if (FL && FL.floors[f]) {
-    const p = FL.floors[f].top, cx = p.reduce((a, q) => a + q[0], 0) / p.length, cy = Math.max(...p.map(q => q[1]));
-    sc.style.transformOrigin = `${cx * 100}% ${cy * 100}%`;
-  }
-  sc.style.transform = 'scale(9)'; sc.classList.add('zoom');
-  setTimeout(() => $('#veil').classList.add('on'), 700);
-  setTimeout(() => location.href = `ic.html?tip=${encodeURIComponent(u.r)}&kat=${f}`, 1350);
-}
-addEventListener('pageshow', () => { $('#scene').style.transform = ''; $('#scene').classList.remove('zoom'); $('#veil').classList.remove('on'); });
-addEventListener('keydown', e => { if (e.key === 'ArrowUp') pick(Math.min(27, (sel || 13) + 1), true); if (e.key === 'ArrowDown') pick(Math.max(1, (sel || 15) - 1), true); if (e.key === 'Enter' && sel) enter(sel); });
-const q = new URLSearchParams(location.search); if (q.get('kat')) setTimeout(() => pick(+q.get('kat'), true), 400);
-</script>
+
+<header class="top" id="top">
+  <a class="brand" href="#" lang="en">Hydro <span>Residence</span></a>
+  <span class="loc">Yalıkavak · Bodrum</span>
+</header>
+
+<main class="viewport" id="viewport">
+  <div class="scene" id="scene">
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <img id="photo" alt="Hydro Residence kulesi, gün batımında deniz kenarında" hidden>
+    <div class="glow" id="glowSel"></div>
+    <div class="glow" id="glowHover"></div>
+    <div class="tag" id="tag"><i></i><span id="tagNum"></span></div>
+  </div>
+</main>
+
+<aside class="panel" id="panel">
+  <h1>Katını<br>seç</h1>
+  <p class="lead">Kulede bir kata gel, odaları yansın. Tıkla ya da kaydırıcıyla bir kata in, sonra içeri gir: camdan geçip dairenin içine girersin, odaları gezip balkona çıkarsın.</p>
+
+  <div class="level">
+    <span class="lbl">Kat</span>
+    <span class="num" id="num">16</span>
+  </div>
+  <h2 id="type">İki yatak odalı</h2>
+  <p class="desc" id="desc"></p>
+
+  <div class="slider" id="slider" role="slider" tabindex="0" aria-label="Kat seç">
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="knob" id="knob"></div>
+    <div class="ends"><span id="minL"></span><span id="maxL"></span></div>
+  </div>
+
+  <button class="enter" id="enter" type="button">İçeri gir</button>
+</aside>
+
+<p class="scroll-cue" id="scrollCue" aria-hidden="true"><i></i>Kaydır</p>
+
+<div class="flash" id="flash"></div>
+
+<div class="inside" id="inside" aria-hidden="true"></div>
+
+
+
+<!-- yapay zekâ geçiş videoları (video/ klasöründe varsa oynar) -->
+
+<script src="app.js"></script>
 </body>
 </html>

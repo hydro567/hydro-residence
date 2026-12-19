@@ -560,7 +560,7 @@
   function enter() {
     if (zoom.t !== 0 || busy || leaving) return;
     leaving = true; hover = 0;
-    const u = unit(sel), url = `daire.html?tip=${encodeURIComponent(u.rooms)}&kat=${sel}`;
+    const u = unit(sel), url = `ic.html?tip=${encodeURIComponent(u.rooms)}&kat=${sel}`;
     to(zoom, .82, 1, reduce ? .2 : .85);
     setTimeout(() => { location.href = url; }, reduce ? 50 : 720);
   }
