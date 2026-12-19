@@ -67,7 +67,7 @@ const dirOf = (dx, dy, dz) => { const yawB = Math.atan2(dx, dy), pit = Math.atan
 function lookVec(y, p) { return new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), -Math.cos(y) * Math.cos(p)); }
 // kürede u=.5 (+Y Blender) üç.js -Z'ye gelsin: SphereGeometry'de u=.5 -> +X yönündedir; kaydır
 sA.rotation.y = sB.rotation.y = -Math.PI / 2;
-fetch('render/panos.json').then(r => r.json()).then(j => {
+fetch('render/panos.json?v=' + Date.now()).then(r => r.json()).then(j => {
   D = j[TIP]; if (!D) { $('#rname').textContent = 'Bu daire tipi henüz hazırlanıyor'; $('#fade').style.opacity = 0; return; }
   const nav = $('#rooms');
   D.rooms.forEach((r, i) => { const b = document.createElement('button'); b.textContent = r.name; b.onclick = () => go(i); nav.appendChild(b); });
